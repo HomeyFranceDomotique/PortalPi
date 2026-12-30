@@ -26,5 +26,9 @@
   "1.0.6": {
     "en": "Timer state and ringing on the device page. Screen picture and volume setting removed.",
     "fr": "État du minuteur et sonnerie sur la fiche. Image de l’écran et réglage du son retirés."
+  },
+  "1.0.7": {
+    "en": "Icons for the timer on the device page.",
+    "fr": "Icônes pour le minuteur sur la fiche de l'appareil."
   }
 }

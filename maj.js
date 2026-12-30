@@ -44,7 +44,7 @@ module.exports = (dir) => {
     if (!r.ok) throw new Error(`GitHub répond ${r.status}`);
     return Buffer.from(await r.arrayBuffer());
   }
-  const statut = () => ({ version, dispo: dispo && plusRecente(dispo, version) ? dispo : '', auto: etat.auto, relie: !!adresses(),
+  const statut = () => ({ version, dispo: dispo && plusRecente(dispo, version) ? dispo : '', auto: etat.auto, choisi: !!etat.choisi, relie: !!adresses(),
     ancienne: lire(path.join(sauvegarde, 'package.json'), {}).version || '', occupe, erreur: etat.erreur });
 
   async function verifier() {
@@ -140,5 +140,5 @@ module.exports = (dir) => {
   }
 
   return { statut, verifier, installer, revenir, surveiller, version,
-    auto(oui) { etat.auto = !!oui; noter(); return statut(); } };
+    auto(oui) { etat.auto = !!oui; etat.choisi = true; noter(); return statut(); } };
 };

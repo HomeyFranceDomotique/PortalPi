@@ -1,7 +1,7 @@
 'use strict';
 // Écrans de démarrage et de première installation (écrans d’accueil).
 // Hello à chaque allumage ; l'installation seulement sans Homey configurée.
-// Touches d'essai : D démarrage · I installation · K QR code de la clé · U vidéo · G chargement (rien n'est changé)
+// Touches d'essai : P choix des mises à jour · D démarrage · I installation · K QR code de la clé · U vidéo · G chargement (rien n'est changé)
 (() => {
   if (rect) return;
   let box = null, timer = null, essai = false, run = 0, parcours = false; // parcours : installation complète
@@ -150,17 +150,44 @@
     let p;
     try { p = await get('/api/pairing' + (essai ? '?test=1' : '')); } catch { p = null; }
     if (n !== run) return;
-    if (p && !p.svg) { fin(); zone = ''; load(); return; } // connecté
+    if (p && !p.svg) return majChoix(() => { fin(); zone = ''; load(); }); // connecté
     if (p) show('centre qrpage', titre(), el('h2', {}, 'Connecter votre API'), el('p', {}, 'Scannez le QR code avec votre téléphone'), code(p.svg),
       bouton('lien', 'Configurer avec l’app Homey', () => window.relierHomey()),
       bouton('lien', 'Changer de Wi-Fi', chargement),
       essai && p.url && bouton('lien', 'Voir la page téléphone', () => window.open(p.url)),
-      essai && bouton('ok', 'Continuer', fin),
+      essai && bouton('ok', 'Continuer', () => majChoix(fin)),
       essai && el('small', {}, 'Essai · rien n’est enregistré'));
     if (!essai || !p) later(2000, cle);
   }
 
   const fin = () => close();
+
+  // dernière question de la mise en route : mises à jour automatiques ou non (modifiable ensuite dans les réglages)
+  async function majChoix(then) {
+    clearTimeout(timer);
+    const n = run;
+    let s = null;
+    try { s = await get('/api/maj'); } catch { /* panneau sans mises à jour */ }
+    if (n !== run) return;
+    if (!essai && (!s || !s.relie || s.choisi)) return then();
+    choix(then);
+  }
+  function choix(then) {
+    const dire = async (auto) => {
+      run += 1;
+      if (!essai) try { await fetch('/api/maj', { method: 'POST', headers: { 'x-panneau': '1' }, body: JSON.stringify({ action: 'auto', auto }) }); } catch { /* la question reviendra au prochain démarrage */ }
+      then();
+    };
+    show('centre', titre(), el('h2', {}, 'Mises à jour automatiques ?'), el('p', {}, 'Installées la nuit, entre 3 h et 5 h'),
+      bouton('ok', 'Oui, la nuit', () => dire(true)), bouton('lien', 'Non, je le ferai moi-même', () => dire(false)),
+      el('small', {}, essai ? 'Essai · rien n’est enregistré' : 'Modifiable ensuite dans les réglages'));
+  }
+  // Touche P : essai de ce choix, rien n'est enregistré
+  window.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() !== 'p' || e.metaKey || e.ctrlKey || e.repeat || e.target.closest('input, select')) return;
+    if (box) return close();
+    $('panel').classList.remove('idle', 'from-home'); awake(); essai = true; parcours = false; refaire = false; choix(close);
+  });
 
   async function reconnecter() {
     setup = false; render();
@@ -201,7 +228,7 @@
     if (p.demo) essai = true; // la démo rejoue toute la première installation
     if (p.needed || p.demo) return bienvenue();
     if (surPi) for (let i = 0; i < 150 && !data; i += 1) await new Promise((r) => setTimeout(r, 100));
-    close();
+    majChoix(close);
   }
   essai = false;
   if (!surPi) hello(demarrage);
