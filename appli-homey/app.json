@@ -1,7 +1,7 @@
 {
   "id": "fr.homeyfrancedomotique.portalpi",
-  "version": "1.0.7",
-  "compatibility": ">=8.1.0",
+  "version": "1.0.8",
+  "compatibility": ">=12.3.0",
   "sdk": 3,
   "platforms": [
     "local"
@@ -1187,6 +1187,38 @@
       "uiComponent": "sensor",
       "insights": false,
       "icon": "/assets/sonnerie.svg"
+    }
+  },
+  "widgets": {
+    "timer": {
+      "name": {
+        "en": "Portal Pi timer",
+        "fr": "Minuteur Portal Pi"
+      },
+      "height": "100%",
+      "transparent": true,
+      "settings": [
+        {
+          "id": "panel",
+          "type": "text",
+          "title": {
+            "en": "Panel name (if you have several)",
+            "fr": "Nom du panneau (si vous en avez plusieurs)"
+          },
+          "value": ""
+        }
+      ],
+      "api": {
+        "getTimer": {
+          "method": "GET",
+          "path": "/"
+        },
+        "setTimer": {
+          "method": "POST",
+          "path": "/"
+        }
+      },
+      "id": "timer"
     }
   }
 }

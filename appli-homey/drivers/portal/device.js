@@ -29,6 +29,7 @@ module.exports = class PortalDevice extends Homey.Device {
 
   // le minuteur du panneau, affiché sur sa fiche
   async showTimer(state, end) {
+    this.timer = { state, end }; // lu par le widget
     const hour = () => new Date(end).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: this.homey.clock.getTimezone() });
     const text = state === 'sonne' ? 'Sonne' : state === 'marche' && Number.isFinite(end) ? `En cours, fin à ${hour()}` : 'Arrêté';
     await this.setCapabilityValue('timer_state', text);
