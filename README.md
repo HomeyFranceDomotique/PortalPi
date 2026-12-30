@@ -40,7 +40,13 @@ et une clé API (my.homey.app > Réglages > API Keys). La clé reste sur votre P
 Avec Node.js sur un Mac : double-cliquez `Lancer la démo.command` (maison fictive).
 
 ## Mettre à jour
-Relancez « Installer sur le Pi » avec la nouvelle version. Gardez votre dossier `perso/`.
+Dans les réglages du panneau, ou dans ceux de l'appli Homey : « Mises à jour ». Vous choisissez si elles se font toutes seules (la nuit, entre 3 h et 5 h) ou à la main.
+
+- La nouvelle version vient de ce dépôt. Elle est essayée à part avant de remplacer l'ancienne.
+- Vous pouvez revenir à la version précédente. Le panneau y revient seul s'il ne démarre plus.
+- Votre dossier `perso/`, la clé Homey, les codes et le Wi-Fi ne sont pas touchés.
+
+Depuis la toute première version (1.0.0), qui n'a pas cette fonction : relancez une fois « Installer sur le Pi » avec la nouvelle version, en gardant votre dossier `perso/`.
 
 ## Wi-Fi changé ou perdu
 L'écran affiche « Wi-Fi perdu · Reconnecter » (aussi dans les réglages : « Changer de Wi-Fi »). Scannez les deux QR codes, puis choisissez le réseau et tapez le mot de passe sur votre téléphone. « Annuler » revient à tout moment, et si la connexion échoue, le panneau reprend l'ancien réseau.
@@ -54,7 +60,9 @@ L'écran affiche « Wi-Fi perdu · Reconnecter » (aussi dans les réglages : «
 
 Le dossier `appli-homey` contient l'appli qui relie le panneau à Homey Pro : association avec un code affiché sur le panneau, réglages, et cartes de flow (messages, questions oui/non, sons, alertes, sonnette, minuteur, pages).
 
-Installation : sur un ordinateur avec Node.js, ouvrez `appli-homey` et lancez « Installer sur ma Homey.command » (ou `npx homey app install`). Puis dans l'app Homey : Appareils, +, Portal Pi.
+Installation : sur un ordinateur avec Node.js, ouvrez `appli-homey` et lancez « Installer sur ma Homey.command » (ou `npx homey app install`). Puis dans l'app Homey : Appareils, +, Portal Pi. Il faut Homey 12.3.0 ou plus récent.
+
+**Accès à votre Homey** : l'appli transmet au panneau un accès à votre Homey, avec les droits du propriétaire. Il passe par votre réseau local, sans chiffrement. Le panneau l'enregistre sur le Pi, sauf si vous y avez déjà saisi une clé API. N'installez le panneau que sur un réseau de confiance, et n'ouvrez aucun port de votre box vers lui.
 
 ## Contribuer
 Idées, problèmes et corrections sont les bienvenus : voir [CONTRIBUTING.md](CONTRIBUTING.md).
