@@ -1,0 +1,7 @@
+Votre personnalisation (tout est facultatif)
+- reglages.json : le nom affiché au démarrage
+- logo.png : votre logo, en blanc sur fond transparent, idéalement 415 x 240
+- maison.png : le dessin de votre maison (page solaire), 1600 x 616, fond transparent
+- demarrage.png : l'écran d'allumage, 720 x 720
+- sons/ : sonnette.mp3, sonnette-noel.mp3, intrusion.mp3, water.mp3, couloir.mp3, sejour.mp3, evacuation.mp3
+Après un changement : relancez « Installer sur le Pi » (ou copiez ce dossier sur le Pi) puis redémarrez.

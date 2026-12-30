@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Portal Pi
+Description=Ecran de demarrage
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/portal-pi
+ScriptFile=/usr/share/plymouth/themes/portal-pi/portal-pi.script

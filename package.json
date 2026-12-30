@@ -1,0 +1,1 @@
+{"name":"portal-pi","version":"1.0.0","private":true,"license":"SEE LICENSE IN LICENSE.md","main":"server.js","scripts":{"start":"node server.js"},"dependencies":{"homey-api":"^3","qrcode":"^1.5.4"}}

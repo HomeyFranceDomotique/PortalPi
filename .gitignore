@@ -1,0 +1,17 @@
+node_modules/
+config.json
+config.*.json
+wifi.txt
+.code-alarme*.json
+.acces-ipad.json
+.powerwall.json
+.luminosite*.json
+.panneau-*.json
+pi-*.txt
+.DS_Store
+
+# Secrets et sauvegardes
+.env
+*.pem
+*.key
+config.json.*

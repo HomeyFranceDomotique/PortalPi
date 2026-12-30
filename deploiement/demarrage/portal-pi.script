@@ -1,0 +1,8 @@
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+image = Image("hello.png");
+echelle = Math.Min(Window.GetWidth() / image.GetWidth(), Window.GetHeight() / image.GetHeight());
+image = image.Scale(image.GetWidth() * echelle, image.GetHeight() * echelle);
+ecran = Sprite(image);
+ecran.SetX(Window.GetX() + (Window.GetWidth() - image.GetWidth()) / 2);
+ecran.SetY(Window.GetY() + (Window.GetHeight() - image.GetHeight()) / 2);
