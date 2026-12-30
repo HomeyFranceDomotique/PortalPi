@@ -22,8 +22,8 @@ async function scan(test) {
   cache = { list: [...new Set(rows.map((r) => r[2]).filter((s) => s && s !== HOTSPOT))].slice(0, 12), current: (rows.find((r) => r[0] === '*') || [])[2] || null };
   return cache;
 }
-async function hotspot() {
-  const password = String(crypto.randomInt(1e7, 1e8));
+async function hotspot(garder) { // garder : même mot de passe après une recherche, le QR code reste bon
+  const password = garder || String(crypto.randomInt(1e7, 1e8));
   await nm('device', 'wifi', 'hotspot', 'ssid', HOTSPOT, 'password', password);
   ouvert = true;
   return { ssid: HOTSPOT, password };
@@ -41,8 +41,15 @@ async function online() {
   const rows = (await nm('-t', '-f', 'TYPE,STATE,CONNECTION', 'device')).split('\n').map(fields);
   return rows.some(([type, state = '', name]) => (type === 'wifi' || type === 'ethernet') && state.startsWith('connected') && name !== 'Hotspot');
 }
+// un téléphone a-t-il rejoint le réseau du panneau ?
+const lire = (cmd, args) => new Promise((ok) => execFile(cmd, args, { timeout: 4000 }, (e, out) => ok(e ? '' : out)));
+async function invite() {
+  if (!ouvert) return false;
+  if (/^Station /m.test(await lire('iw', ['dev', 'wlan0', 'station', 'dump']))) return true;
+  return (await lire('ip', ['-4', 'neigh', 'show', 'dev', 'wlan0'])).split('\n').some((l) => /^10\.42\./.test(l) && !/FAILED|INCOMPLETE/.test(l));
+}
 // Si le nouveau réseau ne répond pas, le panneau reprend tout seul l'ancien : on n'est jamais bloqué
-async function join(ssid, password) {
+async function join(ssid, password, cache_ = false) { // cache_ : nom tapé à la main, réseau peut-être masqué
   await stopHotspot();
   const secours = `${ssid}.secours`;
   let garde = false;
@@ -57,7 +64,7 @@ async function join(ssid, password) {
       garde = await nm('connection', 'clone', 'id', ssid, secours).then(() => true, () => false);
       if (garde) await nm('connection', 'delete', 'id', ssid);
     }
-    await nm('device', 'wifi', 'connect', ssid, ...(password ? ['password', password] : []));
+    await nm('device', 'wifi', 'connect', ssid, ...(password ? ['password', password] : []), ...(cache_ ? ['hidden', 'yes'] : []));
     if (garde) await nm('connection', 'delete', 'id', secours).catch(() => {});
   } catch (e) {
     if (password) await nm('connection', 'delete', 'id', ssid).catch(() => {});
@@ -76,4 +83,4 @@ async function current() {
   const secured = !!(await nm('-g', '802-11-wireless-security.key-mgmt', 'connection', 'show', name)).trim();
   return { ssid, password, secured };
 }
-module.exports = { real, scan, hotspot, join, current, online, revenir };
+module.exports = { real, scan, hotspot, join, current, online, revenir, invite };

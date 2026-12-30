@@ -1,0 +1,29 @@
+<header class="homey-header"><h1 class="homey-title">Relier le Portal Pi</h1>
+<p class="homey-subtitle" id="help">Allumez le panneau. Son adresse s’affiche dans Réglages, « Relier à Homey ».</p></header>
+<fieldset class="homey-form-fieldset">
+  <div class="homey-form-group"><label class="homey-form-label" for="ip">Adresse du panneau</label><input class="homey-form-input" id="ip" type="text" inputmode="decimal" placeholder="192.168.1.38"></div>
+  <div class="homey-form-group" id="codebox" style="display:none"><label class="homey-form-label" for="code">Code affiché sur le panneau</label><input class="homey-form-input" id="code" type="text" inputmode="numeric" maxlength="6"></div>
+</fieldset>
+<button class="homey-button-primary-full" id="go">Afficher le code</button>
+<script type="application/javascript">
+  Homey.setTitle('Portal Pi');
+  const $ = (id) => document.getElementById(id);
+  let asked = false;
+  Homey.emit('found').then((list) => { if (list.length && !$('ip').value) $('ip').value = list[0].ip; }).catch(() => {});
+  $('ip').oninput = () => { asked = false; $('codebox').style.display = 'none'; $('go').textContent = 'Afficher le code'; };
+  $('go').onclick = async () => {
+    const ip = $('ip').value.trim();
+    Homey.showLoadingOverlay();
+    try {
+      if (!asked) {
+        await Homey.emit('ask', ip);
+        asked = true; $('codebox').style.display = ''; $('go').textContent = 'Relier';
+      } else {
+        const device = await Homey.emit('confirm', { ip, code: $('code').value.trim() });
+        if (device) await Homey.createDevice(device);
+        await Homey.done();
+      }
+    } catch (e) { await Homey.alert(e.message || String(e), 'error'); }
+    Homey.hideLoadingOverlay();
+  };
+</script>

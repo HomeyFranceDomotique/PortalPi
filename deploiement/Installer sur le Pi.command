@@ -9,7 +9,7 @@ OPT=(-o StrictHostKeyChecking=accept-new -o ControlMaster=auto -o "ControlPath=$
   set -e -o pipefail
   echo "Tape le mot de passe du Pi quand il est demandé (rien ne s'affiche, c'est normal)."
   COPYFILE_DISABLE=1 tar --exclude '.DS_Store' -czf - \
-    server.js appairage.js wifi.js powerwall.js package.json package-lock.json README.md public perso deploiement \
+    server.js appairage.js wifi.js powerwall.js pont.js maj.js maj-depot.json package.json package-lock.json README.md public perso deploiement \
     | ssh "${OPT[@]}" "$NOM@portalpi.local" 'mkdir -p portal-pi && tar -xzf - -C portal-pi && test -f portal-pi/deploiement/installer-pi.sh'
   echo "Dossier envoyé. Installation..."
   ssh -t "${OPT[@]}" "$NOM@portalpi.local" 'bash portal-pi/deploiement/installer-pi.sh'

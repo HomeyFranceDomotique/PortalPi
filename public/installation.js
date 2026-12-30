@@ -73,7 +73,7 @@
   }
 
   // deux QR codes : rejoindre le réseau du panneau, puis ouvrir la page du mot de passe
-  let etape = 1, codes = null;
+  let etape = 1, codes = null, avance = ''; // avance : codes pour lesquels on est déjà passé au second
   function rejoindre(r, n, message = '') {
     codes = r; etape = n;
     show('centre qrpage', titre(), el('h2', {}, message || (n === 1 ? '1. Rejoignez le réseau' : '2. Ouvrez la page')),
@@ -96,9 +96,17 @@
       if (s.done) return suite();
       if (Date.now() - debut > 5 * 60000) return annuler();
       if (s.error && s.codes && s.codes.wifiSvg !== codes.wifiSvg) rejoindre(s.codes, 1, s.error);
+      else telephone(s.rejoint);
       attendre();
     });
   }
+
+  // le téléphone a rejoint le réseau du panneau : le second QR code s'affiche tout seul
+  function telephone(rejoint) {
+    if (rejoint && etape === 1 && box?.classList.contains('qrpage') && avance !== codes.wifiSvg) { avance = codes.wifiSvg; rejoindre(codes, 2); }
+  }
+  // Touche 4 (') : essai, comme si un téléphone venait de rejoindre le réseau
+  window.addEventListener('keydown', (e) => { if (e.code === 'Digit4' && !e.metaKey && !e.ctrlKey && !e.repeat && !e.target.closest('input, select') && codes) telephone(true); });
 
   // après le Wi-Fi : la clé à la première installation, sinon retour au panneau
   function suite() {
@@ -144,6 +152,7 @@
     if (n !== run) return;
     if (p && !p.svg) { fin(); zone = ''; load(); return; } // connecté
     if (p) show('centre qrpage', titre(), el('h2', {}, 'Connecter votre API'), el('p', {}, 'Scannez le QR code avec votre téléphone'), code(p.svg),
+      bouton('lien', 'Configurer avec l’app Homey', () => window.relierHomey()),
       bouton('lien', 'Changer de Wi-Fi', chargement),
       essai && p.url && bouton('lien', 'Voir la page téléphone', () => window.open(p.url)),
       essai && bouton('ok', 'Continuer', fin),
@@ -160,6 +169,13 @@
     try { p = await get('/api/pairing?again=1'); } catch { return; }
     show('centre qrpage', titre(), el('h2', {}, 'Connecter votre API'), el('p', {}, 'Scannez le QR code avec votre téléphone'), code(p.svg), bouton('ok', 'Fermer', () => { close(); load(); }));
   }
+  window.cleAPI = reconnecter; // Réglages : ma propre clé API, qui a plus de droits que celle donnée par l'appli Homey
+  // Touche 5 (() : essai de cet écran, rien n'est enregistré
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Digit5' || e.metaKey || e.ctrlKey || e.repeat || e.target.closest('input, select')) return;
+    if (box) return close();
+    essai = true; parcours = false; refaire = false; cle();
+  });
   window.setupPage = () => [el('h2', {}, 'Connecter la Homey'), el('button', { class: 'on', onclick: reconnecter }, 'Afficher le QR code'),
     el('button', { onclick: () => { setup = false; render(); } }, 'Annuler')];
   window.addEventListener('click', (e) => {

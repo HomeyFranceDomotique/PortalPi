@@ -1,0 +1,1190 @@
+{
+  "id": "fr.homeyfrancedomotique.portalpi",
+  "version": "1.0.6",
+  "compatibility": ">=8.1.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "Portal Pi",
+    "fr": "Portal Pi"
+  },
+  "description": {
+    "en": "Control your round Portal Pi panel from your Flows",
+    "fr": "Pilotez votre panneau rond Portal Pi depuis vos flows"
+  },
+  "category": [
+    "tools"
+  ],
+  "brandColor": "#111114",
+  "permissions": [
+    "homey:manager:api"
+  ],
+  "author": {
+    "name": "Jason Jeannin"
+  },
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "discovery": {
+    "portalpi": {
+      "type": "mdns-sd",
+      "mdns-sd": {
+        "name": "portalpi",
+        "protocol": "tcp"
+      },
+      "id": "{{name}}"
+    }
+  },
+  "flow": {
+    "triggers": [
+      {
+        "id": "answered_yes",
+        "title": {
+          "en": "Answered yes",
+          "fr": "A répondu oui"
+        },
+        "titleFormatted": {
+          "en": "Answered yes to [[tag]]",
+          "fr": "A répondu oui à [[tag]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          },
+          {
+            "type": "text",
+            "name": "tag",
+            "title": {
+              "en": "Question name",
+              "fr": "Nom de la question"
+            },
+            "placeholder": {
+              "en": "shutters",
+              "fr": "volets"
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "name": "question",
+            "type": "string",
+            "title": {
+              "en": "Question",
+              "fr": "Question"
+            },
+            "example": {
+              "en": "Close the blinds?",
+              "fr": "Fermer les volets ?"
+            }
+          }
+        ]
+      },
+      {
+        "id": "answered_no",
+        "title": {
+          "en": "Answered no",
+          "fr": "A répondu non"
+        },
+        "titleFormatted": {
+          "en": "Answered no to [[tag]]",
+          "fr": "A répondu non à [[tag]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          },
+          {
+            "type": "text",
+            "name": "tag",
+            "title": {
+              "en": "Question name",
+              "fr": "Nom de la question"
+            },
+            "placeholder": {
+              "en": "shutters",
+              "fr": "volets"
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "name": "question",
+            "type": "string",
+            "title": {
+              "en": "Question",
+              "fr": "Question"
+            },
+            "example": {
+              "en": "Close the blinds?",
+              "fr": "Fermer les volets ?"
+            }
+          }
+        ]
+      },
+      {
+        "id": "not_answered",
+        "title": {
+          "en": "Nobody answered",
+          "fr": "Personne n’a répondu"
+        },
+        "titleFormatted": {
+          "en": "Nobody answered [[tag]]",
+          "fr": "Personne n’a répondu à [[tag]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          },
+          {
+            "type": "text",
+            "name": "tag",
+            "title": {
+              "en": "Question name",
+              "fr": "Nom de la question"
+            },
+            "placeholder": {
+              "en": "shutters",
+              "fr": "volets"
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "name": "question",
+            "type": "string",
+            "title": {
+              "en": "Question",
+              "fr": "Question"
+            },
+            "example": {
+              "en": "Close the blinds?",
+              "fr": "Fermer les volets ?"
+            }
+          }
+        ]
+      },
+      {
+        "id": "answered",
+        "title": {
+          "en": "A question was answered",
+          "fr": "Une question a reçu une réponse"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          }
+        ],
+        "tokens": [
+          {
+            "name": "tag",
+            "type": "string",
+            "title": {
+              "en": "Name",
+              "fr": "Nom"
+            },
+            "example": "volets"
+          },
+          {
+            "name": "question",
+            "type": "string",
+            "title": {
+              "en": "Question",
+              "fr": "Question"
+            },
+            "example": {
+              "en": "Close the blinds?",
+              "fr": "Fermer les volets ?"
+            }
+          },
+          {
+            "name": "yes",
+            "type": "boolean",
+            "title": {
+              "en": "Yes",
+              "fr": "Oui"
+            },
+            "example": true
+          }
+        ]
+      },
+      {
+        "id": "message_closed",
+        "title": {
+          "en": "A message was closed",
+          "fr": "Un message a été fermé"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          }
+        ],
+        "tokens": [
+          {
+            "name": "title",
+            "type": "string",
+            "title": {
+              "en": "Title",
+              "fr": "Titre"
+            },
+            "example": "Lessive finie"
+          }
+        ]
+      },
+      {
+        "id": "screen_woke",
+        "title": {
+          "en": "The screen woke up",
+          "fr": "L’écran s’est réveillé"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          }
+        ]
+      },
+      {
+        "id": "screen_slept",
+        "title": {
+          "en": "The screen went to sleep",
+          "fr": "L’écran s’est mis en veille"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          }
+        ]
+      },
+      {
+        "id": "timer_done",
+        "title": {
+          "en": "The panel timer finished",
+          "fr": "Le minuteur du panneau est terminé"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          }
+        ]
+      },
+      {
+        "id": "ring_person",
+        "title": {
+          "en": "The panel wants to ring someone",
+          "fr": "Le panneau veut faire sonner quelqu’un"
+        },
+        "titleFormatted": {
+          "en": "The panel wants to ring [[person]]",
+          "fr": "Le panneau veut faire sonner [[person]]"
+        },
+        "hint": {
+          "en": "Add your critical push notification in Then.",
+          "fr": "Ajoutez dans Alors votre notification critique pour cette personne."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          },
+          {
+            "type": "text",
+            "name": "person",
+            "title": {
+              "en": "First name",
+              "fr": "Prénom"
+            },
+            "placeholder": {
+              "en": "Alex",
+              "fr": "Alex"
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "name": "person",
+            "type": "string",
+            "title": {
+              "en": "Person",
+              "fr": "Personne"
+            },
+            "example": {
+              "en": "Alex",
+              "fr": "Alex"
+            }
+          }
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "id": "question",
+        "title": {
+          "en": "Ask and wait for the answer",
+          "fr": "Poser une question et attendre la réponse"
+        },
+        "titleFormatted": {
+          "en": "The answer to [[question]] is !{{yes|not yes}} ([[timeout]] s)",
+          "fr": "La réponse à [[question]] est !{{oui|autre que oui}} ([[timeout]] s)"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          },
+          {
+            "type": "text",
+            "name": "question",
+            "title": {
+              "en": "Question",
+              "fr": "Question"
+            },
+            "placeholder": {
+              "en": "Close the blinds?",
+              "fr": "Fermer les volets ?"
+            }
+          },
+          {
+            "type": "number",
+            "name": "timeout",
+            "title": {
+              "en": "Seconds to answer",
+              "fr": "Secondes pour répondre"
+            },
+            "min": 5,
+            "max": 50,
+            "step": 1,
+            "placeholder": {
+              "en": "30",
+              "fr": "30"
+            }
+          }
+        ]
+      },
+      {
+        "id": "awake",
+        "title": {
+          "en": "The screen is awake",
+          "fr": "L’écran est allumé"
+        },
+        "titleFormatted": {
+          "en": "The screen !{{is|is not}} awake",
+          "fr": "L’écran !{{est|n’est pas}} réveillé"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "message",
+        "title": {
+          "en": "Show a message",
+          "fr": "Afficher un message"
+        },
+        "titleFormatted": {
+          "en": "Show [[title]] [[text]] in [[color]] with sound [[sound]] for [[duration]] s",
+          "fr": "Afficher [[title]] [[text]] en [[color]] avec le son [[sound]] pendant [[duration]] s"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          },
+          {
+            "type": "text",
+            "name": "title",
+            "title": {
+              "en": "Title",
+              "fr": "Titre"
+            },
+            "placeholder": {
+              "en": "Laundry done",
+              "fr": "Lessive finie"
+            }
+          },
+          {
+            "type": "text",
+            "name": "text",
+            "title": {
+              "en": "Text",
+              "fr": "Texte"
+            },
+            "placeholder": {
+              "en": "Hang it up",
+              "fr": "À étendre"
+            },
+            "required": false
+          },
+          {
+            "type": "dropdown",
+            "name": "color",
+            "title": {
+              "en": "Colour",
+              "fr": "Couleur"
+            },
+            "values": [
+              {
+                "id": "blue",
+                "title": {
+                  "en": "Blue",
+                  "fr": "Bleu"
+                }
+              },
+              {
+                "id": "green",
+                "title": {
+                  "en": "Green",
+                  "fr": "Vert"
+                }
+              },
+              {
+                "id": "orange",
+                "title": {
+                  "en": "Orange",
+                  "fr": "Orange"
+                }
+              },
+              {
+                "id": "red",
+                "title": {
+                  "en": "Red",
+                  "fr": "Rouge"
+                }
+              },
+              {
+                "id": "purple",
+                "title": {
+                  "en": "Purple",
+                  "fr": "Violet"
+                }
+              },
+              {
+                "id": "gray",
+                "title": {
+                  "en": "Grey",
+                  "fr": "Gris"
+                }
+              }
+            ]
+          },
+          {
+            "type": "autocomplete",
+            "name": "sound",
+            "title": {
+              "en": "Sound",
+              "fr": "Son"
+            }
+          },
+          {
+            "type": "number",
+            "name": "duration",
+            "title": {
+              "en": "Seconds (0 = until closed)",
+              "fr": "Secondes (0 = jusqu’à la fermeture)"
+            },
+            "min": 0,
+            "max": 3600,
+            "step": 1,
+            "placeholder": {
+              "en": "15",
+              "fr": "15"
+            }
+          }
+        ]
+      },
+      {
+        "id": "ask",
+        "title": {
+          "en": "Ask a yes/no question",
+          "fr": "Poser une question oui/non"
+        },
+        "titleFormatted": {
+          "en": "Ask [[question]] (name [[tag]]), [[timeout]] s to answer",
+          "fr": "Demander [[question]] (nom [[tag]]), [[timeout]] s pour répondre"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          },
+          {
+            "type": "text",
+            "name": "question",
+            "title": {
+              "en": "Question",
+              "fr": "Question"
+            },
+            "placeholder": {
+              "en": "Close the blinds?",
+              "fr": "Fermer les volets ?"
+            }
+          },
+          {
+            "type": "text",
+            "name": "tag",
+            "title": {
+              "en": "Question name",
+              "fr": "Nom de la question"
+            },
+            "placeholder": {
+              "en": "shutters",
+              "fr": "volets"
+            }
+          },
+          {
+            "type": "number",
+            "name": "timeout",
+            "title": {
+              "en": "Seconds to answer",
+              "fr": "Secondes pour répondre"
+            },
+            "min": 5,
+            "max": 600,
+            "step": 1,
+            "placeholder": {
+              "en": "30",
+              "fr": "30"
+            }
+          }
+        ],
+        "hint": {
+          "en": "Use the “answered yes / no” triggers with the same name.",
+          "fr": "Utilisez les déclencheurs « a répondu oui / non » avec le même nom."
+        }
+      },
+      {
+        "id": "close",
+        "title": {
+          "en": "Close what is on screen",
+          "fr": "Fermer ce qui est affiché"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          }
+        ]
+      },
+      {
+        "id": "alert",
+        "title": {
+          "en": "Show an alert",
+          "fr": "Afficher une alerte"
+        },
+        "titleFormatted": {
+          "en": "Show the alert [[kind]] in [[room]]",
+          "fr": "Afficher l’alerte [[kind]] dans [[room]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          },
+          {
+            "type": "dropdown",
+            "name": "kind",
+            "title": {
+              "en": "Alert",
+              "fr": "Alerte"
+            },
+            "values": [
+              {
+                "id": "fire",
+                "title": {
+                  "en": "Fire",
+                  "fr": "Incendie"
+                }
+              },
+              {
+                "id": "water",
+                "title": {
+                  "en": "Water leak",
+                  "fr": "Fuite d’eau"
+                }
+              },
+              {
+                "id": "intrusion",
+                "title": {
+                  "en": "Intrusion",
+                  "fr": "Intrusion"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "name": "room",
+            "title": {
+              "en": "Room",
+              "fr": "Pièce"
+            },
+            "placeholder": {
+              "en": "Kitchen",
+              "fr": "Cuisine"
+            },
+            "required": false
+          }
+        ]
+      },
+      {
+        "id": "doorbell",
+        "title": {
+          "en": "Show the doorbell",
+          "fr": "Afficher la sonnette"
+        },
+        "titleFormatted": {
+          "en": "Show the doorbell with [[title]]",
+          "fr": "Afficher la sonnette avec [[title]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          },
+          {
+            "type": "text",
+            "name": "title",
+            "title": {
+              "en": "Title",
+              "fr": "Titre"
+            },
+            "placeholder": {
+              "en": "Someone is at the door",
+              "fr": "On sonne à la porte"
+            }
+          }
+        ]
+      },
+      {
+        "id": "mail",
+        "title": {
+          "en": "Mail arrived",
+          "fr": "Courrier arrivé"
+        },
+        "titleFormatted": {
+          "en": "[[state]] “you have mail”",
+          "fr": "[[state]] « courrier arrivé »"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          },
+          {
+            "type": "dropdown",
+            "name": "state",
+            "title": {
+              "en": "State",
+              "fr": "État"
+            },
+            "values": [
+              {
+                "id": "on",
+                "title": {
+                  "en": "show",
+                  "fr": "affiche"
+                }
+              },
+              {
+                "id": "off",
+                "title": {
+                  "en": "hide",
+                  "fr": "retire"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sound",
+        "title": {
+          "en": "Play a sound",
+          "fr": "Faire sonner un son"
+        },
+        "titleFormatted": {
+          "en": "Play [[sound]] at [[volume]]",
+          "fr": "Jouer [[sound]] à [[volume]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          },
+          {
+            "type": "autocomplete",
+            "name": "sound",
+            "title": {
+              "en": "Sound",
+              "fr": "Son"
+            }
+          },
+          {
+            "type": "range",
+            "name": "volume",
+            "title": {
+              "en": "Volume",
+              "fr": "Volume"
+            },
+            "min": 0,
+            "max": 1,
+            "step": 0.05,
+            "label": "%",
+            "labelMultiplier": 100,
+            "labelDecimals": 0
+          }
+        ]
+      },
+      {
+        "id": "sound_url",
+        "title": {
+          "en": "Play a sound from a web address",
+          "fr": "Jouer un son depuis une adresse web"
+        },
+        "titleFormatted": {
+          "en": "Play [[url]]",
+          "fr": "Jouer [[url]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          },
+          {
+            "type": "text",
+            "name": "url",
+            "title": {
+              "en": "Address (mp3)",
+              "fr": "Adresse (mp3)"
+            },
+            "placeholder": {
+              "en": "https://…",
+              "fr": "https://…"
+            }
+          }
+        ]
+      },
+      {
+        "id": "stop_sound",
+        "title": {
+          "en": "Stop the sound",
+          "fr": "Arrêter le son"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          }
+        ]
+      },
+      {
+        "id": "set_volume",
+        "title": {
+          "en": "Set the panel volume",
+          "fr": "Régler le volume du panneau"
+        },
+        "titleFormatted": {
+          "en": "Set volume to [[volume]]",
+          "fr": "Régler le volume à [[volume]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          },
+          {
+            "type": "range",
+            "name": "volume",
+            "title": {
+              "en": "Volume",
+              "fr": "Volume"
+            },
+            "min": 0,
+            "max": 1,
+            "step": 0.05,
+            "label": "%",
+            "labelMultiplier": 100,
+            "labelDecimals": 0
+          }
+        ]
+      },
+      {
+        "id": "set_brightness",
+        "title": {
+          "en": "Set the screen brightness",
+          "fr": "Régler la luminosité de l’écran"
+        },
+        "titleFormatted": {
+          "en": "Set brightness [[mode]] to [[level]]",
+          "fr": "Régler la luminosité [[mode]] à [[level]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          },
+          {
+            "type": "dropdown",
+            "name": "mode",
+            "title": {
+              "en": "When",
+              "fr": "Quand"
+            },
+            "values": [
+              {
+                "id": "use",
+                "title": {
+                  "en": "in use",
+                  "fr": "en utilisation"
+                }
+              },
+              {
+                "id": "sleep",
+                "title": {
+                  "en": "asleep",
+                  "fr": "en veille"
+                }
+              }
+            ]
+          },
+          {
+            "type": "range",
+            "name": "level",
+            "title": {
+              "en": "Brightness",
+              "fr": "Luminosité"
+            },
+            "min": 0,
+            "max": 1,
+            "step": 0.05,
+            "label": "%",
+            "labelMultiplier": 100,
+            "labelDecimals": 0
+          }
+        ]
+      },
+      {
+        "id": "wake",
+        "title": {
+          "en": "Wake the screen",
+          "fr": "Réveiller l’écran"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          }
+        ]
+      },
+      {
+        "id": "sleep",
+        "title": {
+          "en": "Put the screen to sleep",
+          "fr": "Mettre l’écran en veille"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          }
+        ]
+      },
+      {
+        "id": "page",
+        "title": {
+          "en": "Open a page",
+          "fr": "Ouvrir une page"
+        },
+        "titleFormatted": {
+          "en": "Open the page [[page]]",
+          "fr": "Ouvrir la page [[page]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          },
+          {
+            "type": "dropdown",
+            "name": "page",
+            "title": {
+              "en": "Page",
+              "fr": "Page"
+            },
+            "values": [
+              {
+                "id": "home",
+                "title": {
+                  "en": "Home",
+                  "fr": "Accueil"
+                }
+              },
+              {
+                "id": "lights",
+                "title": {
+                  "en": "Lights",
+                  "fr": "Lumières"
+                }
+              },
+              {
+                "id": "climate",
+                "title": {
+                  "en": "Climate",
+                  "fr": "Climat"
+                }
+              },
+              {
+                "id": "weather",
+                "title": {
+                  "en": "Weather",
+                  "fr": "Météo"
+                }
+              },
+              {
+                "id": "cameras",
+                "title": {
+                  "en": "Cameras",
+                  "fr": "Caméras"
+                }
+              },
+              {
+                "id": "shutters",
+                "title": {
+                  "en": "Blinds",
+                  "fr": "Volets"
+                }
+              },
+              {
+                "id": "music",
+                "title": {
+                  "en": "Music",
+                  "fr": "Musique"
+                }
+              },
+              {
+                "id": "timer",
+                "title": {
+                  "en": "Timer",
+                  "fr": "Minuteur"
+                }
+              },
+              {
+                "id": "solar",
+                "title": {
+                  "en": "Solar",
+                  "fr": "Solaire"
+                }
+              },
+              {
+                "id": "vacuum",
+                "title": {
+                  "en": "Vacuum",
+                  "fr": "Aspirateur"
+                }
+              },
+              {
+                "id": "security",
+                "title": {
+                  "en": "Alarm",
+                  "fr": "Alarme"
+                }
+              },
+              {
+                "id": "zones",
+                "title": {
+                  "en": "Rooms",
+                  "fr": "Pièces"
+                }
+              },
+              {
+                "id": "settings",
+                "title": {
+                  "en": "Settings",
+                  "fr": "Réglages"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "timer",
+        "title": {
+          "en": "Start a timer",
+          "fr": "Lancer un minuteur"
+        },
+        "titleFormatted": {
+          "en": "Start a timer of [[minutes]] min",
+          "fr": "Lancer un minuteur de [[minutes]] min"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          },
+          {
+            "type": "number",
+            "name": "minutes",
+            "title": {
+              "en": "Minutes",
+              "fr": "Minutes"
+            },
+            "min": 0.5,
+            "max": 600,
+            "step": 0.5,
+            "placeholder": {
+              "en": "10",
+              "fr": "10"
+            }
+          }
+        ]
+      },
+      {
+        "id": "stop_timer",
+        "title": {
+          "en": "Stop the timer",
+          "fr": "Arrêter le minuteur"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=portal"
+          }
+        ]
+      }
+    ]
+  },
+  "drivers": [
+    {
+      "id": "portal",
+      "name": {
+        "en": "Portal Pi panel",
+        "fr": "Panneau Portal Pi"
+      },
+      "class": "other",
+      "capabilities": [
+        "onoff",
+        "timer_state",
+        "timer_ringing"
+      ],
+      "capabilitiesOptions": {
+        "onoff": {
+          "title": {
+            "en": "Screen awake",
+            "fr": "Écran réveillé"
+          }
+        }
+      },
+      "images": {
+        "small": "/drivers/portal/assets/images/small.png",
+        "large": "/drivers/portal/assets/images/large.png",
+        "xlarge": "/drivers/portal/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "start"
+        }
+      ],
+      "repair": [
+        {
+          "id": "link"
+        }
+      ],
+      "settings": [
+        {
+          "type": "group",
+          "label": {
+            "en": "Connection",
+            "fr": "Connexion"
+          },
+          "children": [
+            {
+              "id": "ip",
+              "type": "text",
+              "label": {
+                "en": "Panel IP address",
+                "fr": "Adresse IP du panneau"
+              },
+              "value": ""
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "api": {
+    "getPanels": {
+      "method": "GET",
+      "path": "/panels"
+    },
+    "postPanel": {
+      "method": "POST",
+      "path": "/panel"
+    }
+  },
+  "capabilities": {
+    "timer_state": {
+      "type": "string",
+      "title": {
+        "en": "Timer",
+        "fr": "Minuteur"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor"
+    },
+    "timer_ringing": {
+      "type": "boolean",
+      "title": {
+        "en": "Timer ringing",
+        "fr": "Minuteur qui sonne"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": false
+    }
+  }
+}

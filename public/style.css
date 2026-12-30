@@ -887,15 +887,6 @@ body { overscroll-behavior:none; }
 .round .app.timer { --c1:#ff8a3d; --c2:#c2410c; }
 
 /* En veille : porte d'entrée restée ouverte (halo rouge de l'extérieur vers l'intérieur) */
-#door-open { display:none; position:absolute; inset:0; z-index:9; pointer-events:none; border-radius:inherit; overflow:hidden; background:#000; color:#fff; flex-direction:column; align-items:center; justify-content:center; gap:3vmin; }
-#panel.has-door.idle #door-open { display:flex; }
-#panel.has-door.idle .logo, #panel.has-door.idle .now, #panel.has-door.idle .date, #panel.has-door.idle #mail, #panel.has-door.idle #veille .core { opacity:0 !important; }
-#door-open s { position:absolute; inset:0; border-radius:inherit; background:radial-gradient(circle closest-side, transparent 45%, rgba(255,45,35,.55) 78%, #ff2d23 100%); animation:door-halo 1.6s ease-in-out infinite; }
-#door-open img, #door-open i { position:relative; width:34vmin; height:34vmin; }
-#door-open img { filter:brightness(0) invert(1); }
-#door-open svg { width:100%; height:100%; fill:none; stroke:#fff; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
-#door-open b { position:relative; font-size:5.4vmin; }
-@keyframes door-halo { 0%,100% { opacity:.15; transform:scale(1.25); } 50% { opacity:1; transform:scale(1); } }
 
 /* Fin du minuteur : même halo que la porte, en orange */
 #timer-end { position:absolute; inset:0; z-index:15; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3vmin; border-radius:inherit; overflow:hidden; background:#000; color:#fff; animation:fx-fade .25s ease-out; }
@@ -925,9 +916,7 @@ body { overscroll-behavior:none; }
 .alert-screen i { width:22vmin; height:22vmin; }
 .alert-screen i svg { stroke:#fff; }
 .alert-screen i img { filter:brightness(0) invert(1); }
-#door-open { --hot:#ff1f2d; --dark:#240003; animation:alert-flash 1.6s ease-in-out infinite; }
 #timer-end { --hot:#ff8a1e; --dark:#2a1200; animation:alert-flash 1.6s ease-in-out infinite; }
-#door-open s, #timer-end s, #mail::before { display:none; }
 #panel.has-mail.idle #mail { --hot:#0a78ff; --dark:#00102e; animation:alert-flash 2.6s ease-in-out infinite; }
 /* états qui durent toute la nuit : le même effet, mais lent */
 #armed[data-state] { --hot:#ff1f2d; --dark:#240003; animation:alert-flash 5s ease-in-out infinite; }
@@ -935,15 +924,12 @@ body { overscroll-behavior:none; }
 #mail i { background:none; box-shadow:none; }
 #mail i svg { stroke:#fff; }
 #mail s { border-color:#fff; }
-#door-open i, #timer-end i, #armed i { position:relative; }
-:is(#door-open, #timer-end, #armed) i::before, :is(#door-open, #timer-end, #armed) i::after { content:''; position:absolute; inset:-1vmin; border-radius:50%; border:.6vmin solid #fff; opacity:0; pointer-events:none; animation:alert-wave 2.4s ease-out infinite; }
-:is(#door-open, #timer-end, #armed) i::after { animation-delay:1.2s; }
+:is(#timer-end, #armed) i::before, :is(#timer-end, #armed) i::after { content:''; position:absolute; inset:-1vmin; border-radius:50%; border:.6vmin solid #fff; opacity:0; pointer-events:none; animation:alert-wave 2.4s ease-out infinite; }
+:is(#timer-end, #armed) i::after { animation-delay:1.2s; }
 #armed i::before, #armed i::after { animation-duration:5s; }
 #armed i::after { animation-delay:2.5s; }
-@media (prefers-reduced-motion:reduce) { #door-open, #timer-end, #panel.has-mail.idle #mail, #armed[data-state] { animation:none; background:var(--dark); } :is(#door-open, #timer-end, #armed) i::before, :is(#door-open, #timer-end, #armed) i::after { display:none; } }
-#door-open i, #timer-end i, #armed i { margin-bottom:3vmin; }
+@media (prefers-reduced-motion:reduce) { #timer-end, #panel.has-mail.idle #mail, #armed[data-state] { animation:none; background:var(--dark); } :is(#timer-end, #armed) i::before, :is(#timer-end, #armed) i::after { display:none; } }
 #armed i { width:21vmin; height:21vmin; }
-#door-open i { width:30vmin; height:30vmin; }
 
 /* Démarrage et installation */
 #install { position:absolute; inset:0; z-index:60; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2.5vmin; padding:8vmin; background:#000; color:#fff; border-radius:50%; overflow:hidden; text-align:center; }
@@ -1083,3 +1069,23 @@ html.pi, html.pi * { cursor:none !important; }
 #wifi-perdu { position:absolute; left:50%; bottom:10%; transform:translateX(-50%); z-index:20; white-space:nowrap; min-height:0; padding:2.2vmin 3.6vmin; border-radius:99vmin; background:#4da3ff; color:#0b1220; font-size:3.2vmin; font-weight:700; box-shadow:0 1vmin 3vmin #0008; }
 .reglages .restart.wifi { background:#4da3ff; color:#0b1220; }
 
+/* Cartes envoyées par Homey : message, question, code d'association */
+.homey-card { position:absolute; inset:0; z-index:40; border-radius:inherit; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3vmin; padding:10vmin; box-sizing:border-box; text-align:center; color:#fff; background:radial-gradient(circle at 50% 0%, var(--tint) 0%, #111114 70%); animation:enter .25s ease-out; }
+.homey-card b { font-size:6.4vmin; line-height:1.15; overflow-wrap:anywhere; }
+.homey-card p { margin:0; font-size:4vmin; opacity:.85; max-height:30vmin; overflow:hidden; overflow-wrap:anywhere; }
+.homey-card strong { font-size:13vmin; letter-spacing:.12em; }
+.homey-card strong.ip { font-size:6.5vmin; letter-spacing:0; }
+.homey-card .row { display:flex; gap:3vmin; margin-top:2vmin; }
+.homey-card button { min-width:26vmin; min-height:0; padding:3.2vmin 4vmin; border:0; border-radius:99vmin; font-size:4.4vmin; font-weight:700; color:#fff; background:rgba(255,255,255,.18); }
+.homey-card button.yes { background:#fff; color:#111; }
+
+/* Mises à jour */
+.reglages .maj-info { margin:0; padding:0 12vmin; text-align:center; font-size:4.2vmin; opacity:.8; }
+.reglages button.restart.wifi[hidden] { display:none; }
+.reglages .maj-info ~ .restart.wifi { margin-top:0; }
+.homey-card.code { z-index:65; } /* visible aussi pendant la première installation */
+
+/* essai : les appareils retenus (touche 7) */
+#essai-appareils { position:absolute; inset:0; z-index:70; border-radius:inherit; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.4vmin; padding:12vmin; background:#000; color:#fff; text-align:center; font-size:3.6vmin; }
+#essai-appareils p { margin:0; }
+.reglages > [hidden] { display:none !important; }

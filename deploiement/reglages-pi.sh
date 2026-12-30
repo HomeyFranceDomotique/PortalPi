@@ -37,3 +37,8 @@ NOM_WIFI=$(nmcli -t -f NAME,TYPE connection show --active | grep ':802-11-wirele
 PSK=$(nmcli -s -g 802-11-wireless-security.psk connection show "$NOM_WIFI" 2>/dev/null)
 if [ -z "$PSK" ]; then echo "WIFI: mot de passe non lisible"; elif echo "$PSK" | grep -qiE '^[0-9a-f]{64}$'; then echo "WIFI: mot de passe chiffré"; else echo "WIFI: mot de passe lisible"; fi
 id
+
+# L'appli Homey « Portal Pi » trouve le panneau toute seule sur le réseau
+printf '%s\n' '<?xml version="1.0" standalone="no"?>' '<!DOCTYPE service-group SYSTEM "avahi-service.dtd">' \
+  '<service-group><name replace-wildcards="yes">Portal Pi %h</name><service><type>_portalpi._tcp</type><port>8423</port></service></service-group>' \
+  | sudo tee /etc/avahi/services/portalpi.service >/dev/null || echo "Découverte automatique non installée (l'adresse reste affichée sur le panneau)"

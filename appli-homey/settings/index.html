@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script type="text/javascript" src="/homey.js" data-origin="settings"></script>
+  <style>
+  :root { --bg: #0d0d10; --fg: #fff; --card: rgba(127,127,127,.14); --line: rgba(127,127,127,.2); --soft: rgba(127,127,127,.95); --accent: #2f8cff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, html > body { background: var(--bg); color: var(--fg); }
+  body { margin: 0; padding: 4px 16px 32px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .hero { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 12px 0 6px; }
+  .puck { width: 96px; height: 96px; border-radius: 50%; background: #050506; border: 5px solid #26262b; box-shadow: 0 10px 28px rgba(0,0,0,.35); position: relative; margin-bottom: 12px; }
+  .puck i { position: absolute; width: 17px; height: 17px; border-radius: 50%; left: 34.5px; top: 34.5px; transform: rotate(var(--a)) translateY(-30px); background: var(--c); }
+  .puck b { position: absolute; left: 33px; top: 33px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; }
+  [hidden] { display: none !important; }
+  html h1 { font-size: 23px; font-weight: 700; margin: 0; letter-spacing: -.3px; }
+  #help { color: var(--soft); font-size: 14px; margin: 6px 0 0; min-height: 17px; }
+  html h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--soft); margin: 22px 6px 8px; }
+  .card { background: var(--card); border-radius: 18px; overflow: hidden; }
+  .pad { padding: 16px; }
+  .row { display: flex; align-items: center; gap: 13px; width: 100%; padding: 12px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row:active { background: var(--line); }
+  .pp-icon { flex: none; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--c); }
+  .pp-icon svg { width: 21px; height: 21px; fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .txt strong { font-size: 16px; font-weight: 600; }
+  .txt small { font-size: 13px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chev { color: var(--soft); font-size: 22px; line-height: 1; }
+  .row input { appearance: none; -webkit-appearance: none; flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--soft); margin: 0; }
+  .row input:checked { border-color: var(--accent); background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 20px no-repeat; }
+  .empty { padding: 20px 16px; text-align: center; color: var(--soft); font-size: 15px; }
+  .btn { display: block; width: 100%; border: 0; border-radius: 14px; padding: 13px; margin-top: 10px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; background: var(--card); color: inherit; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .btn.link { background: none; color: var(--accent); }
+  #info { margin: 0; font-size: 14px; color: var(--soft); }
+  .logo { display: flex; align-items: center; gap: 16px; cursor: pointer; }
+  .round { flex: none; width: 72px; height: 72px; border-radius: 50%; background: #050506 center / 78% no-repeat; border: 4px solid #26262b; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 28px; font-weight: 300; }
+  select { width: 100%; border: 0; border-radius: 14px; padding: 13px; background: var(--card); color: inherit; font: inherit; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; justify-content: center; margin-top: 12px; }
+  .chip { border: 0; border-radius: 99px; padding: 8px 16px; font: inherit; font-size: 14px; font-weight: 600; background: var(--card); color: inherit; white-space: nowrap; }
+  .chip.on { background: var(--accent); color: #fff; }
+  .tabs { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 4px; margin: 14px 0 0; border-radius: 14px; background: var(--card); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+  .tabs button { border: 0; border-radius: 11px; padding: 9px 2px; font: inherit; font-size: 13px; font-weight: 600; background: none; color: var(--soft); }
+  .tabs button.on { background: var(--accent); color: #fff; }
+  .slide { padding: 13px 16px; }
+  .slide + .slide { border-top: 1px solid var(--line); }
+  .slide div { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; margin-bottom: 9px; }
+  .slide output { color: var(--soft); font-weight: 500; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 9px; margin: 6px 0; background: linear-gradient(90deg, var(--accent) var(--p), var(--line) var(--p)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+  .row input.switch { width: 48px; height: 28px; border: 0; border-radius: 99px; background: var(--line); position: relative; transition: background .2s; }
+  .row input.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .row input.switch:checked { background: #34c759; }
+  .row input.switch:checked::after { transform: translateX(20px); }
+  @media (prefers-color-scheme: light) { :root { --bg: #f4f4f7; --fg: #16161a; } }
+  :root.web { --bg: #f4f4f7; --fg: #16161a; }
+  @media (prefers-color-scheme: dark) { :root.web .pp-icon, :root.web .puck, :root.web .round { filter: invert(1) hue-rotate(180deg); } }
+</style>
+</head>
+<body>
+<script>if (window.parent !== window) document.documentElement.classList.add('web');</script>
+  <header class="hero"><div class="puck" id="puck"><i style="--a:0deg;--c:#e5a33a"></i><i style="--a:51deg;--c:#e0466f"></i><i style="--a:103deg;--c:#e2763f"></i><i style="--a:154deg;--c:#4a63e0"></i><i style="--a:206deg;--c:#6b7280"></i><i style="--a:257deg;--c:#2f9e8f"></i><i style="--a:308deg;--c:#d9552f"></i><b></b></div><h1 id="title">Portal Pi</h1><p id="help"></p></header>
+  <div id="home">
+    <div class="chips" id="panels" style="display:none"></div>
+    <nav class="tabs" id="tabs"><button class="hy-nostyle on" data-tab="ecran">Écran</button><button class="hy-nostyle" data-tab="appareils">Appareils</button><button class="hy-nostyle" data-tab="logo">Logo</button><button class="hy-nostyle" data-tab="systeme">Système</button></nav>
+    <section data-page="ecran">
+      <h2>Affichage</h2><div class="card" id="sliders"></div>
+    </section>
+    <section data-page="appareils" style="display:none">
+      <h2>Mes appareils</h2><div class="card" id="list"></div>
+      <h2>Affichages automatiques</h2><div class="card" id="autos"></div>
+    </section>
+    <section data-page="logo" style="display:none">
+      <h2>Logo du panneau</h2>
+      <div class="card pad">
+        <label class="hy-nostyle logo" for="file"><span class="round" id="preview">+</span><span class="txt"><strong>Choisir une image</strong><small>Elle s’affiche au centre de l’écran</small></span></label>
+        <input id="file" type="file" accept="image/*" hidden>
+        <button class="hy-nostyle btn primary" id="send" disabled>Mettre ce logo</button>
+        <button class="hy-nostyle btn link" id="reset">Remettre le logo d’origine</button>
+      </div>
+    </section>
+    <section data-page="systeme" style="display:none">
+      <h2>Mises à jour</h2>
+      <div class="card pad">
+        <p id="info">Recherche…</p>
+        <button class="hy-nostyle btn primary" id="act" style="display:none">Vérifier</button>
+        <button class="hy-nostyle btn" id="auto" style="display:none"></button>
+        <button class="hy-nostyle btn" id="revert" style="display:none"></button>
+      </div>
+      <h2>Connexion</h2>
+      <button class="hy-nostyle btn" id="key">Ajouter une clé API</button>
+    </section>
+  </div>
+  <div id="choice" style="display:none"><div class="card" id="devices"></div><button class="hy-nostyle btn primary" id="back">Terminé</button></div>
+<script type="text/javascript">
+function onHomeyReady(Homey) {
+  const $ = (id) => document.getElementById(id);
+  let panel = null, options = [], open = null, s = null, image = null;
+  const api = (method, path, body) => new Promise((ok, ko) => Homey.api(method, path, body, (err, r) => (err ? ko(err) : ok(r))));
+  const ask = (action, more) => api('POST', '/panel', { id: panel, action, ...more });
+  const fail = (e) => Homey.alert((e && e.message) || String(e));
+  const show = (id, yes) => { $(id).style.display = yes ? '' : 'none'; };
+
+  // une couleur et un dessin par fonction
+  const LOOK = {
+    doorbell: ['#e5a33a', 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4'],
+    fire: ['#e2553f', 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 2-5 1-9z'],
+    water: ['#3b82e6', 'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z'],
+    alarm: ['#d9466f', 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4'],
+    vacuum: ['#2f9e8f', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
+    solar: ['#d99a1e', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19'],
+    mail: ['#6366d9', 'M3 6h18v12H3zM3 7l9 7 9-7'],
+  };
+  function drawDevices() {
+    const o = options.find((x) => x.key === open);
+    show('home', !o); show('choice', !!o); $('puck').hidden = !!o;
+    $('title').textContent = o ? o.label : 'Portal Pi';
+    $('help').textContent = o ? (o.seul ? 'Un seul appareil. Rien de coché : automatique.' : 'Un ou plusieurs appareils. Rien de coché : automatique.') : '';
+    $('list').replaceChildren(...options.map((x) => {
+      const chosen = x.devices.filter((d) => x.choisis.includes(d.id)).map((d) => d.name).join(', ');
+      const [color, path] = LOOK[x.key] || ['#6b7280', 'M12 5v14M5 12h14'];
+      const b = document.createElement('button');
+      b.className = 'hy-nostyle row';
+      b.innerHTML = `<span class="pp-icon" style="--c:${color}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg></span><span class="txt"><strong></strong><small></small></span><span class="chev">›</span>`;
+      b.querySelector('strong').textContent = x.label;
+      b.querySelector('small').textContent = chosen || 'Automatique';
+      b.onclick = () => { open = x.key; drawDevices(); window.scrollTo(0, 0); };
+      return b;
+    }));
+    $('devices').replaceChildren();
+    if (!o) return;
+    if (!o.devices.length) $('devices').innerHTML = '<div class="empty">Aucun appareil de ce type dans cette Homey.</div>';
+    for (const d of o.devices) {
+      const row = document.createElement('label'), box = document.createElement('input'), text = document.createElement('span');
+      row.className = 'hy-nostyle row'; text.className = 'txt';
+      box.type = 'checkbox'; box.className = 'hy-nostyle'; box.checked = o.choisis.includes(d.id);
+      const name = document.createElement('strong'), room = document.createElement('small');
+      name.textContent = d.name; room.textContent = d.room || '';
+      text.append(name, room);
+      box.onchange = async () => {
+        const ids = !box.checked ? o.choisis.filter((id) => id !== d.id) : o.seul ? [d.id] : [...o.choisis, d.id];
+        try { await ask('choisir', { key: o.key, ids }); o.choisis = ids; } catch (e) { fail(e); }
+        drawDevices();
+      };
+      row.append(text, box); $('devices').append(row);
+    }
+  }
+  function drawUpdate() {
+    $('info').textContent = !s.relie ? `Version ${s.version} · pas encore reliées à GitHub`
+      : s.erreur || (s.dispo ? `Version ${s.version} · la ${s.dispo} est disponible` : `Version ${s.version} · à jour`);
+    $('act').textContent = s.dispo ? `Installer la ${s.dispo}` : 'Vérifier';
+    $('auto').textContent = `Automatique : ${s.auto ? 'oui' : 'non'}`;
+    $('revert').textContent = `Revenir à la ${s.ancienne}`;
+    show('act', s.relie); show('auto', s.relie); show('revert', !!s.ancienne);
+  }
+  async function update(order) {
+    try {
+      s = await ask('maj', { order }); drawUpdate();
+      if (s.installe) Homey.alert(`Version ${s.installe} installée, le panneau redémarre.`);
+    } catch (e) { $('info').textContent = 'Le panneau ne répond pas.'; if (order) fail(e); }
+  }
+  const SLIDERS = [['sliders', 'use', 'Luminosité d’accueil', 5, 100, 1, '%'], ['sliders', 'sleep', 'Luminosité de veille', 0, 100, 1, '%'], ['sliders', 'contrast', 'Contraste', 80, 150, 1, '%'], ['sliders', 'color', 'Couleurs', 50, 150, 1, '%'], ['sliders', 'delay', 'Mise en veille après', 0, 600, 10, ' s']];
+  const AUTOS = [['auto_doorbell', 'Sonnette'], ['auto_fire', 'Fumée et incendie'], ['auto_water', 'Fuite d’eau'], ['auto_intrusion', 'Alarme (intrusion)'], ['auto_mail', 'Courrier arrivé']];
+  let values = null;
+  const regler = async (change) => {
+    try { values = await ask('regler', { values: change }); } catch (e) { fail(e); }
+    drawSettings();
+  };
+  function drawSettings() {
+    for (const id of ['sliders', 'autos']) $(id).replaceChildren();
+    if (!values) { $('sliders').innerHTML = '<div class="empty">Chargement…</div>'; return; }
+    for (const [card, key, label, min, max, step, unit] of SLIDERS) {
+      const box = document.createElement('div'), head = document.createElement('div'), name = document.createElement('span'), out = document.createElement('output'), range = document.createElement('input');
+      box.className = 'slide'; name.textContent = label;
+      Object.assign(range, { type: 'range', min, max, step, value: values[key] });
+      range.id = `r-${key}`; range.className = 'hy-nostyle'; range.setAttribute('aria-label', label);
+      range.oninput = () => {
+        out.textContent = key === 'delay' && range.value === '0' ? 'Automatique' : `${range.value}${unit}`;
+        range.style.setProperty('--p', `${((range.value - min) / (max - min)) * 100}%`);
+      };
+      range.onchange = () => regler({ [key]: Number(range.value) });
+      range.oninput(); head.append(name, out); box.append(head, range); $(card).append(box);
+    }
+    for (const [key, label] of AUTOS) {
+      const row = document.createElement('label'), text = document.createElement('span'), name = document.createElement('strong'), box = document.createElement('input');
+      row.className = 'hy-nostyle row'; text.className = 'txt'; name.textContent = label;
+      Object.assign(box, { type: 'checkbox', className: 'hy-nostyle switch', checked: values[key] });
+      box.onchange = () => regler({ [key]: box.checked });
+      text.append(name); row.append(text, box); $('autos').append(row);
+    }
+  }
+  for (const b of $('tabs').children) b.onclick = () => {
+    for (const x of $('tabs').children) x.classList.toggle('on', x === b);
+    for (const s of document.querySelectorAll('[data-page]')) s.style.display = s.dataset.page === b.dataset.tab ? '' : 'none';
+  };
+  async function load() {
+    options = []; open = null; values = null; image = null; drawDevices(); drawSettings();
+    $('send').disabled = true; $('file').value = ''; $('preview').textContent = '+'; $('preview').style.backgroundImage = '';
+    ask('reglages').then((v) => { values = v; drawSettings(); }, fail);
+    update();
+    try { options = await ask('appareils'); drawDevices(); } catch (e) { $('list').innerHTML = '<div class="empty">Le panneau ne répond pas. Mettez-le à jour et vérifiez qu’il est allumé.</div>'; }
+  }
+
+  $('act').onclick = () => update({ action: s.dispo ? 'installer' : 'verifier' });
+  $('auto').onclick = () => update({ action: 'auto', auto: !s.auto });
+  $('revert').onclick = () => Homey.confirm('Revenir à la version précédente ?', 'warning', (err, ok) => { if (ok) update({ action: 'revenir' }); });
+  $('back').onclick = () => { open = null; drawDevices(); };
+  $('key').onclick = async () => { try { await ask('cle'); Homey.alert('Le panneau affiche le code à scanner.'); } catch (e) { fail(e); } };
+  $('file').onchange = () => {
+    const f = $('file').files[0];
+    if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      // réduite avant l'envoi : l'écran l'affiche sur environ 220 pixels
+      const k = Math.min(1, 420 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      image = c.toDataURL('image/png'); $('send').disabled = false;
+      $('preview').textContent = ''; $('preview').style.backgroundImage = `url(${image})`;
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = () => fail('Image illisible');
+    img.src = URL.createObjectURL(f);
+  };
+  const logo = async (value) => { try { await ask('logo', { image: value }); Homey.alert(value ? 'Logo mis sur le panneau.' : 'Logo d’origine remis.'); } catch (e) { fail(e); } };
+  $('send').onclick = () => logo(image);
+  $('reset').onclick = () => logo(null);
+
+  api('GET', '/panels', null).then((panels) => {
+    Homey.ready();
+    if (!panels.length) { show('home', false); $('help').textContent = 'Ajoutez d’abord le Portal Pi dans vos appareils.'; return; }
+    for (const p of panels) {
+      const chip = document.createElement('button');
+      chip.className = 'hy-nostyle chip'; chip.textContent = p.name;
+      chip.onclick = () => {
+        panel = p.id;
+        for (const x of $('panels').children) x.classList.toggle('on', x === chip);
+        load();
+      };
+      $('panels').append(chip);
+    }
+    show('panels', panels.length > 1);
+    $('panels').firstChild.click();
+  }).catch((e) => { Homey.ready(); fail(e); });
+}
+</script>
+</body>
+</html>

@@ -50,6 +50,12 @@ L'écran affiche « Wi-Fi perdu · Reconnecter » (aussi dans les réglages : «
 - Écran noir : vérifiez la nappe DSI et le modèle d'écran.
 - Journal du panneau sur le Pi : `journalctl -u portal-pi -e`
 
+## L'appli Homey « Portal Pi »
+
+Le dossier `appli-homey` contient l'appli qui relie le panneau à Homey Pro : association avec un code affiché sur le panneau, réglages, et cartes de flow (messages, questions oui/non, sons, alertes, sonnette, minuteur, pages).
+
+Installation : sur un ordinateur avec Node.js, ouvrez `appli-homey` et lancez « Installer sur ma Homey.command » (ou `npx homey app install`). Puis dans l'app Homey : Appareils, +, Portal Pi.
+
 ## Contribuer
 Idées, problèmes et corrections sont les bienvenus : voir [CONTRIBUTING.md](CONTRIBUTING.md).
 

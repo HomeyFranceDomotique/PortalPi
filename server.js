@@ -43,8 +43,8 @@ async function gate(req, res) {
 }
 let api = null;
 
-async function saveHomey(address, token) {
-  const cfg = { address, token };
+async function saveHomey(address, token, source) {
+  const cfg = { address, token, ...(source && { source }) };
   const test = await connect(cfg);
   await test.zones.getZones(); // fails on a wrong address or key
   fs.writeFileSync(CONFIG, JSON.stringify(cfg), { mode: 0o600 });
@@ -52,6 +52,13 @@ async function saveHomey(address, token) {
 }
 const pairing = require('./appairage')({ port: PORT + 2, addresses: lanAddresses, save: saveHomey });
 const wifiNet = require('./wifi');
+const maj = require('./maj')(__dirname); // mises à jour depuis GitHub
+maj.surveiller();
+// Appli Homey « Portal Pi » : un accès à part, protégé, pour les cartes de flow et les réglages
+const pont = require('./pont')({ dir: __dirname, suffix: SUFFIX, port: PORT + 3, addresses: () => lanAddresses(), config: () => config(), homey: () => homey(),
+  saveHomey, setLight: (b) => setLight(b), readState: () => ({ light: setLight({}) }),
+  listeAppareils: () => listeAppareils(), saveAppareils: (key, ids) => saveAppareils(key, ids), maj });
+if (process.platform === 'linux' || process.env.PONT === '1') pont.start();
 let wifiState = { done: false, error: '' };
 const qr = (text) => require('qrcode').toString(text, { type: 'svg', margin: 2 });
 // le réseau du panneau ne reste pas ouvert plus de 5 minutes : ensuite il revient à ses réseaux connus
@@ -63,7 +70,7 @@ async function chooseWifi(test) {
   if (test || !(await wifiNet.real())) {
     if (!test) return { done: true };
     const w = await wifiNet.scan(true); // essai : mêmes écrans que sur le Pi, sans toucher au Wi-Fi
-    const page = await pairing.start(true, { reseaux: w.list, actuel: w.current, join: () => {} });
+    const page = await pairing.start(true, { reseaux: w.list, actuel: w.current, join: () => {}, rechercher: () => {} });
     return { essai: true, wifiSvg: await qr('WIFI:T:WPA;S:Portal Pi;P:00000000;;'), pageSvg: page.svg, url: page.url };
   }
   const moi = ++tour;
@@ -75,11 +82,20 @@ async function chooseWifi(test) {
     hotspotFin = setTimeout(() => { pairing.stop(); fermerHotspot(); }, 5 * 60000);
     await new Promise((r) => setTimeout(r, 2000)); // le temps que l'adresse arrive
     if (moi !== tour) { await wifiNet.revenir(); return {}; }
-    const page = await pairing.start(false, { reseaux: w.list, actuel: w.current, erreur: wifiState.error, join: async (ssid, password) => {
+    const choix = { reseaux: w.list, actuel: w.current, erreur: wifiState.error, join: async (ssid, password, main) => {
       clearTimeout(hotspotFin); pairing.stop();
-      try { await wifiNet.join(ssid, password); wifiState = { done: true, error: '' }; }
+      try { await wifiNet.join(ssid, password, main); wifiState = { done: true, error: '' }; }
       catch { wifiState = { done: false, error: 'Connexion refusée, recommencez' }; await ouvrir().catch(() => {}); }
-    } });
+    },
+    // demandé depuis le téléphone : le Pi coupe son réseau le temps de chercher, puis le rouvre à l'identique
+    rechercher: async () => {
+      clearTimeout(hotspotFin);
+      try { const n = await wifiNet.scan(); choix.reseaux = n.list; choix.actuel = n.current; } catch (e) { console.log(`Recherche Wi-Fi : ${e.message}`); }
+      if (moi !== tour) return;
+      await wifiNet.hotspot(h.password);
+      hotspotFin = setTimeout(() => { pairing.stop(); fermerHotspot(); }, 5 * 60000);
+    } };
+    const page = await pairing.start(false, choix);
     wifiState.codes = { wifiSvg: await qr(`WIFI:T:WPA;S:${h.ssid};P:${h.password};;`), pageSvg: page.svg, actuel: w.current };
     return wifiState.codes;
   };
@@ -173,8 +189,8 @@ async function setAlarm(mode, code) {
   pinTries = [];
   const h = await homey();
   if (!h) { demo.house.alarm.state = ALARM_MODES[mode]; return { ok: true }; }
-  const d = Object.values(await h.devices.getDevices()).find((x) => x.class === 'homealarm' && x.capabilities.includes('homealarm_state'));
-  if (!d) return { error: 'Alarme introuvable' };
+  const d = myAlarm(Object.values(await h.devices.getDevices()));
+  if (!d || !d.capabilities.includes('homealarm_state')) return { error: 'Alarme introuvable' };
   await h.devices.setCapabilityValue({ deviceId: d.id, capabilityId: 'homealarm_state', value: ALARM_MODES[mode] });
   return { ok: true };
 }
@@ -247,6 +263,52 @@ function savePage(items) {
   if (!Array.isArray(items) || items.length > 8 || !items.every((x) => /^(solar|vacuum|security|guest|wifi|dev:[\w-]{1,64})$/.test(x))) throw new Error('Liste non valide');
   fs.writeFileSync(PAGE, JSON.stringify(items), { mode: 0o600 });
 }
+// Les appareils cochés dans l'appli Homey, option par option. Rien de coché : détection automatique.
+const APPAREILS = path.join(__dirname, `.panneau-appareils${SUFFIX}.json`);
+const choisis = (key) => { try { const l = JSON.parse(fs.readFileSync(APPAREILS, 'utf8'))[key]; return Array.isArray(l) ? l : []; } catch { return []; } };
+const isAlarm = (d) => d.class === 'homealarm' || d.capabilities.includes('homealarm_state');
+const hasAny = (d, ...caps) => caps.some((c) => d.capabilities.includes(c));
+// label, un seul choix ?, appareils qu'on peut cocher, appareils pris en automatique
+const OPTIONS = {
+  doorbell: ['Sonnette', false, (d) => !isAlarm(d) && (isBell(d) || d.class === 'doorbell' || d.capabilities.includes('alarm_generic') || (hasAny(d, 'alarm_contact') && /sonnette|doorbell/i.test(d.name))), (d) => isBell(d)],
+  fire: ['Fumée', false, (d) => hasAny(d, 'alarm_smoke', 'alarm_fire', 'alarm_heat'), (d) => hasAny(d, 'alarm_smoke', 'alarm_fire')],
+  water: ['Fuite d’eau', false, (d) => hasAny(d, 'alarm_water'), (d) => hasAny(d, 'alarm_water')],
+  alarm: ['Alarme', true, isAlarm, isAlarm],
+  vacuum: ['Aspirateur', true, (d) => d.class === 'vacuumcleaner', (d) => d.class === 'vacuumcleaner'],
+  solar: ['Solaire', false, (d) => isSolar(d) || (hasAny(d, 'measure_power') && /solaire|solar|onduleur|inverter|photovolta/i.test(d.name)), (d) => isSolar(d)],
+  mail: ['Courrier', true, (d) => hasAny(d, 'mail'), (d) => hasAny(d, 'mail')],
+};
+// les appareils cochés s'ils existent encore, sinon ceux de la détection automatique
+function retenus(key, devices) {
+  const [, , possible, auto] = OPTIONS[key];
+  const mine = devices.filter((d) => choisis(key).includes(d.id) && possible(d));
+  return mine.length ? mine : devices.filter(auto);
+}
+const myAlarm = (devices) => { const l = retenus('alarm', devices); return l.find((d) => d.class === 'homealarm') || l[0]; };
+const DEMO_APPAREILS = {
+  doorbell: [['b1', 'Sonnette entrée', 'Entrée'], ['b2', 'Sonnette portail', 'Jardin']], fire: [['f1', 'Détecteur de fumée', 'Couloir'], ['f2', 'Détecteur de fumée', 'Garage']],
+  water: [['w1', 'Fuite évier', 'Cuisine'], ['w2', 'Fuite machine', 'Buanderie']], alarm: [['al1', 'Alarme maison', 'Entrée'], ['al2', 'Alarme atelier', 'Garage']],
+  vacuum: [['v1', 'Roborock', 'Séjour']], solar: [['s1', 'Panneaux toit', 'Maison']], mail: [['m1', 'Boîte aux lettres', 'Entrée']],
+};
+async function listeAppareils() {
+  const h = await homey();
+  const [devices, zones] = h ? await Promise.all([h.devices.getDevices(), h.zones.getZones()]) : [null, null];
+  return Object.entries(OPTIONS).map(([key, [label, seul, possible]]) => {
+    const all = !h ? DEMO_APPAREILS[key].map(([id, name, room]) => ({ id, name, room }))
+      : Object.values(devices).filter(possible).map((d) => ({ id: d.id, name: d.name.trim(), room: ((zones[d.zone] || {}).name || '').trim() }))
+        .sort((a, b) => a.room.localeCompare(b.room, 'fr') || a.name.localeCompare(b.name, 'fr'));
+    return { key, label, seul, devices: all, choisis: choisis(key).filter((id) => all.some((d) => d.id === id)) };
+  });
+}
+async function saveAppareils(key, ids) {
+  const option = (await listeAppareils()).find((o) => o.key === key);
+  if (!option || !Array.isArray(ids) || ids.length > (option.seul ? 1 : 30) || !ids.every((id) => option.devices.some((d) => d.id === id))) throw new Error('Choix non valide');
+  let all = {};
+  try { all = JSON.parse(fs.readFileSync(APPAREILS, 'utf8')); } catch { /* premier choix */ }
+  fs.writeFileSync(APPAREILS, JSON.stringify({ ...all, [key]: ids }), { mode: 0o600 });
+  bells.searched = 0; // la sonnette choisie est prise en compte tout de suite
+  if (key === 'doorbell') door = { id: null, photo: null };
+}
 // Code QR du Wi-Fi : nom et mot de passe lus dans wifi.txt (deux lignes, « Nom : » et « Mot de passe : »)
 const WIFI = path.join(__dirname, 'wifi.txt');
 function readWifi() {
@@ -302,13 +364,14 @@ async function people(h) {
     return { error: /scope|permission|unauthori[sz]ed|forbidden/i.test(e.message) ? 'La clé Homey ne donne pas accès aux utilisateurs' : e.message };
   }
 }
-const noScope = (e, what) => new Error(/scope|permission|unauthori[sz]ed|forbidden/i.test(e.message) ? `La clé Homey ne permet pas ${what}` : e.message);
+const noScope = (e, what) => new Error(/scope|permission|unauthori[sz]ed|forbidden/i.test(e.message) ? `La clé Homey ne permet pas ${what}. Ajoutez une clé API depuis les réglages de l’appli Portal Pi dans Homey.` : e.message);
 async function presence(id, key, value) {
   if (!['present', 'asleep'].includes(key) || typeof value !== 'boolean') throw new Error('Commande non autorisée');
   const h = await homey();
   if (!h) { const u = DEMO_PEOPLE.find((x) => x.id === id); if (u) u[key] = value; return; }
   try { await h.presence[key === 'present' ? 'setPresent' : 'setAsleep']({ id, value }); } catch (e) { throw noScope(e, 'de changer la présence'); }
 }
+const nomDe = async (id) => { try { return Object.values(await (await homey()).users.getUsers()).find((u) => u.id === id)?.name.trim(); } catch { return ''; } };
 function stopCall(id) { clearInterval((calls.get(id) || {}).timer); calls.delete(id); }
 async function callPhone(id, stop) {
   if (stop) return stopCall(id);
@@ -333,7 +396,14 @@ async function callPhone(id, stop) {
       if (--call.left <= 0) return stopCall(id);
       send().catch(() => stopCall(id));
     }, RING_EVERY);
-  } catch (e) { stopCall(id); throw noScope(e, 'd’envoyer l’alerte'); }
+  } catch (e) {
+    // la clé donnée par l'appli Homey n'a pas le droit d'envoyer l'alerte : un flow Homey s'en charge à sa place
+    const nom = /scope|permission|unauthori[sz]ed|forbidden/i.test(e.message) && pont.screen(0).linked && await nomDe(id);
+    if (!nom || calls.get(id) !== call) { stopCall(id); throw noScope(e, 'd’envoyer l’alerte'); }
+    const prevenir = () => pont.emit({ type: 'ring', person: nom });
+    prevenir();
+    call.timer = setInterval(() => { if (--call.left <= 0) return stopCall(id); prevenir(); }, RING_EVERY);
+  }
 }
 async function ring(id) {
   const h = await homey();
@@ -392,7 +462,7 @@ async function solarDay() {
     for (let t = start; t <= Date.now(); t += 15 * 60000) { const hour = (t - start) / 3600000; points.push([t, Math.round(Math.max(0, Math.sin(((hour - 8) / 10) * Math.PI)) * 4600 * (0.92 + 0.08 * Math.sin(hour * 9)))]); }
     return { points };
   }
-  const solars = Object.values(await h.devices.getDevices()).filter(isSolar);
+  const solars = retenus('solar', Object.values(await h.devices.getDevices()));
   if (!solars.length) return { error: 'Aucun panneau solaire trouvé' };
   let problem = 'Pas encore d’historique';
   const sums = new Map();
@@ -408,15 +478,6 @@ async function solarDay() {
   return sums.size ? { points: [...sums].sort((a, b) => a[0] - b[0]) } : { error: problem };
 }
 const VACUUM_FAULTS = { stuck: 'Bloqué', bin_full: 'Bac plein', bin_missing: 'Bac absent', tank_empty: 'Réservoir vide', tank_missing: 'Réservoir absent', tank_open: 'Réservoir ouvert', cleaning_pad_missing: 'Serpillière absente', lost: 'Perdu' };
-// Porte d'entrée : on retient depuis quand le capteur la voit ouverte
-let doorSince = 0;
-function frontDoor(devices) {
-  const d = devices.find((x) => x.capabilities.includes('alarm_contact') && /porte.{0,8}entr|front.?door/i.test(x.name));
-  const c = d && d.capabilitiesObj && d.capabilitiesObj.alarm_contact;
-  if (!c || !c.value) { doorSince = 0; return null; }
-  if (!doorSince) doorSince = c.lastUpdated ? new Date(c.lastUpdated).getTime() : Date.now();
-  return { since: doorSince };
-}
 // même code pour toutes les marques : 0 arrêté, 1 nettoie, 65 en charge, 66 à la base
 function vacuumState(d) {
   const v = (c) => ((d.capabilitiesObj || {})[c] || {}).value;
@@ -428,17 +489,17 @@ function vacuumState(d) {
 const isSolar = (d) => (d.virtualClass || d.class) === 'solarpanel';
 function house(devices, zones = {}) {
   const cap = (d, c) => (d && d.capabilitiesObj && d.capabilitiesObj[c]) || {};
-  const solars = devices.filter(isSolar), solar = solars[0];
+  const solars = retenus('solar', devices), solar = solars[0];
   const sum = (c) => { const v = solars.map((d) => cap(d, c).value).filter((x) => typeof x === 'number'); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
   // la borne de la voiture : sa puissance anime le câble sur la page Maison du solaire
   const charger = devices.find((d) => d.class === 'evcharger') || devices.find((d) => /wall connector|borne/i.test(d.name));
-  const robot = devices.find((d) => d.class === 'vacuumcleaner');
-  const alarm = devices.find((d) => d.class === 'homealarm');
+  const robot = retenus('vacuum', devices)[0];
+  const alarm = myAlarm(devices);
   const guest = devices.find((d) => /invit/i.test(d.name) && d.capabilities.includes('onoff'));
-  const leaks = devices.filter((d) => d.capabilities.includes('alarm_water'));
+  const leaks = retenus('water', devices);
   const leak = leaks.find((d) => /cuisine/i.test((zones[d.zone] || {}).name || '')) || leaks[0]; // pour le dessin de l'alerte simulée
-  const smoke = devices.find((d) => d.capabilities.includes('alarm_smoke') || d.capabilities.includes('alarm_fire'));
-  const mailbox = devices.find((d) => d.capabilities.includes('mail'));
+  const smoke = retenus('fire', devices)[0];
+  const mailbox = retenus('mail', devices)[0];
   return {
     car: charger ? { watts: cap(charger, 'measure_power').value ?? null } : null,
     solar: solar ? { id: solar.id, watts: sum('measure_power'), at: Math.max(0, ...solars.map((d) => new Date(cap(d, 'measure_power').lastUpdated || 0).getTime())), today: sum('meter_power.day'), total: sum('meter_power') } : null,
@@ -451,7 +512,6 @@ function house(devices, zones = {}) {
     faults: faults(devices), // défauts de toute la maison, pour le diaporama de veille
     mail: mailbox ? { id: mailbox.id, full: !!cap(mailbox, 'mail').value } : null, // appli Build My Letterbox
     pin: pinSet(),
-    door: frontDoor(devices),
   };
 }
 
@@ -481,14 +541,14 @@ async function bell() {
   if (!h) return { at: 0 };
   if (Date.now() - bells.searched > 60000) {
     bells.searched = Date.now();
-    bells.ids = Object.values(await h.devices.getDevices()).filter(isBell).map((d) => d.id);
+    bells.ids = retenus('doorbell', Object.values(await h.devices.getDevices())).map((d) => d.id);
     if (!door.id) door.id = bells.ids[0] || null;
   }
   let hit = null;
   for (const id of bells.ids) {
     const d = await h.devices.getDevice({ id, $skipCache: true }).catch(() => null);
     if (!d) continue;
-    const cap = (d.capabilitiesObj || {}).alarm_generic || {};
+    const cap = (d.capabilitiesObj || {}).alarm_generic || (d.capabilitiesObj || {}).alarm_contact || {};
     const at = cap.lastUpdated ? new Date(cap.lastUpdated).getTime() : 0;
     const first = !bellSeen.has(id), changed = at !== bellSeen.get(id);
     bellSeen.set(id, at);
@@ -516,9 +576,21 @@ async function bell() {
 const SOUNDS = ['couloir', 'sejour', 'sonnette', 'sonnette-noel', 'evacuation', 'water', 'intrusion'];
 
 async function sound(res, name) {
-  const file = SOUNDS.includes(name) && path.join(__dirname, 'perso', 'sons', `${name}.mp3`);
-  if (!file || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
-  const data = fs.readFileSync(file);
+  const board = /^sb-(\w+\.(mp3|wav|ogg|m4a))$/.exec(name || ''); // sons du Soundboard de la Homey
+  let data;
+  if (board) {
+    const cfg = config();
+    if (cfg) {
+      const base = /^https?:\/\//.test(cfg.address) ? cfg.address : `http://${cfg.address}`;
+      const r = await fetch(new URL(`/app/com.athom.soundboard/userdata/${board[1]}`, base), { headers: { Authorization: `Bearer ${cfg.token}` }, signal: AbortSignal.timeout(15000) }).catch(() => null);
+      if (r && r.ok) data = Buffer.from(await r.arrayBuffer());
+    }
+  } else {
+    const own = SOUNDS.includes(name) ? `${name}.mp3` : (/^perso-([\w-]+\.mp3)$/i.exec(name || '') || [])[1];
+    const file = own && path.join(__dirname, 'perso', 'sons', own);
+    if (file && fs.existsSync(file)) data = fs.readFileSync(file);
+  }
+  if (!data) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Length': data.length, 'X-Content-Type-Options': 'nosniff' });
   res.end(data);
 }
@@ -533,11 +605,15 @@ async function alerts() {
   if (!h) return [];
   const [devicesMap, zones] = await Promise.all([h.devices.getDevices({ $skipCache: true }), h.zones.getZones()]);
   const on = (d, c) => !!((d.capabilitiesObj || {})[c] || {}).value;
-  const kinds = [['fire', (d) => on(d, 'alarm_smoke') || on(d, 'alarm_fire')],
-    ['intrusion', (d) => d.class === 'homealarm' && on(d, 'alarm_generic')],
+  const kinds = [['fire', (d) => on(d, 'alarm_smoke') || on(d, 'alarm_fire') || (choisis('fire').includes(d.id) && on(d, 'alarm_heat'))],
+    ['intrusion', (d) => isAlarm(d) && on(d, 'alarm_generic')],
     ['water', (d) => on(d, 'alarm_water')]];
-  const devices = Object.values(devicesMap).filter((d) => d.available !== false);
-  return kinds.flatMap(([kind, active]) => devices.filter(active).map((d) => ({
+  const all = Object.values(devicesMap);
+  // ce qui est coché dans les réglages limite chaque alerte à ces appareils-là
+  const limite = { fire: retenus('fire', all), water: retenus('water', all), intrusion: [myAlarm(all)] };
+  const coche = (kind, d) => (kind === 'intrusion' ? limite.intrusion.includes(d) : !choisis(kind).length || limite[kind].includes(d));
+  const devices = all.filter((d) => d.available !== false);
+  return kinds.flatMap(([kind, active]) => devices.filter((d) => active(d) && coche(kind, d)).map((d) => ({
     kind, id: d.id, name: d.name.trim(), room: ((zones[d.zone] || {}).name || '').trim() })));
 }
 
@@ -712,7 +788,7 @@ async function state(zoneId) {
   const iconStamp = require('crypto').createHash('md5').update(JSON.stringify([...icons].sort())).digest('hex').slice(0, 8);
   return {
     demo: false, zone, iconStamp,
-    house: { ...house(Object.values(devicesMap), zonesMap), page: pageItems(), people: await people(h), ...(facteur ? { mail: { id: facteur.id, full: !!facteur.value } } : {}), phones: phones(Object.values(devicesMap)), choices: choices(usable, zonesMap) },
+    house: { ...house(Object.values(devicesMap), zonesMap), page: pageItems(), people: await people(h), ...(facteur && !choisis('mail').length ? { mail: { id: facteur.id, full: !!facteur.value } } : {}), phones: phones(Object.values(devicesMap)), choices: choices(usable, zonesMap) },
     allZones,
     zones: zones.map((z) => ({ id: z.id, name: z.name, icon: z.icon, parent: z.parent, count: count[z.id] || 0 })),
     lights: sansMembres(devices.filter((d) => (d.virtualClass || d.class) === 'light' && has(d, 'onoff')))
@@ -762,6 +838,7 @@ async function action(url, body) {
   if (url === '/api/ring') return ring(String(body.id));
   if (url === '/api/presence') return presence(String(body.id), body.key, body.value);
   if (url === '/api/people/ring') return callPhone(String(body.id), !!body.stop);
+  if (url === '/api/pont') return pont.emit(body);
   if (url === '/api/vacuum') return vacuum(String(body.cmd), String(body.mode));
   if (url === '/api/page') return savePage(body.items);
   if (url === '/api/hidden-zones') return saveHidden(body.ids);
@@ -815,10 +892,12 @@ function backlight(percent) {
     return true;
   } catch { return false; } // pas d'écran réglable, ou pas le droit
 }
+let dernier = 'use'; // l'écran est-il en utilisation ou en veille ? Un réglage venu de Homey ne doit pas le changer
 function setLight(body) {
+  if (body.now) dernier = body.now === 'sleep' ? 'sleep' : 'use';
   for (const [key, [low, high]] of Object.entries(LIMITS)) if (Number.isFinite(body[key])) light[key] = Math.min(high, Math.max(low, Math.round(body[key])));
   if (body.save) fs.writeFileSync(LIGHT, JSON.stringify(light), { mode: 0o600 });
-  return { ...light, hardware: backlight(light[body.now === 'sleep' ? 'sleep' : 'use']) };
+  return { ...light, hardware: backlight(light[dernier]) };
 }
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -837,6 +916,7 @@ http.createServer(async (req, res) => {
       if (url.pathname === '/api/powerwall' && !isLocal(req)) return send(403, { error: 'La Powerwall se règle sur la machine du panneau' });
       if (url.pathname === '/api/alarm-code' && !isLocal(req)) return send(403, { error: 'Le code se crée sur la machine du panneau' });
       if (url.pathname === '/api/wifi-choose' && !isLocal(req)) return send(403, {});
+      if (url.pathname === '/api/pont' && !isLocal(req)) return send(403, {});
       let raw = '';
       for await (const chunk of req) { raw += chunk; if (raw.length > 1e5) return send(413, {}); }
       // Redémarrer : sur le Pi, le service relance le panneau tout seul ; ailleurs, l'écran se recharge simplement
@@ -844,6 +924,14 @@ http.createServer(async (req, res) => {
         if (!isLocal(req)) return send(403, {});
         if (process.env.INVOCATION_ID) setTimeout(() => process.exit(0), 500);
         return send(200, { ok: true });
+      }
+      if (url.pathname === '/api/maj') {
+        if (!isLocal(req)) return send(403, {});
+        const b = JSON.parse(raw || '{}');
+        if (b.action === 'auto') return send(200, maj.auto(b.auto));
+        if (b.action === 'installer') return send(200, await maj.installer());
+        if (b.action === 'revenir') return send(200, maj.revenir());
+        return send(200, await maj.verifier());
       }
       if (url.pathname === '/api/brightness') return isLocal(req) ? send(200, setLight(JSON.parse(raw || '{}'))) : send(403, {});
       const result = await action(url.pathname, JSON.parse(raw || '{}'));
@@ -870,8 +958,17 @@ http.createServer(async (req, res) => {
       return send(200, await wifiNet.scan(url.searchParams.has('test') || DEMO || (!!config() && !url.searchParams.has('again'))));
     }
     if (url.pathname === '/api/net') return isLocal(req) ? send(200, { online: DEMO || await wifiNet.online().catch(() => true) }) : send(403, {});
-    if (url.pathname === '/api/wifi-status') return isLocal(req) ? send(200, wifiState) : send(403, {});
+    if (url.pathname === '/api/wifi-status') return isLocal(req) ? send(200, { ...wifiState, rejoint: await wifiNet.invite().catch(() => false) }) : send(403, {});
     if (url.pathname === '/api/wifi') return send(200, await wifiCode());
+    if (url.pathname === '/api/pont') return isLocal(req) ? send(200, pont.screen(Number(url.searchParams.get('depuis')) || 0)) : send(403, {});
+    if (url.pathname === '/api/maj') return isLocal(req) ? send(200, maj.statut()) : send(403, {});
+    if (url.pathname === '/api/ecran') { // essai de la capture (touche 8), sur le panneau seulement
+      if (!isLocal(req)) return send(403, {});
+      const image = await pont.capture();
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
+      return res.end(image);
+    }
+    if (url.pathname === '/api/appareils') return isLocal(req) ? send(200, await listeAppareils()) : send(403, {});
     if (url.pathname === '/api/solar-day') return send(200, await solarDay());
     if (url.pathname === '/api/powerwall') return send(200, (await homey()) ? await wall.read() : DEMO_WALL);
     if (url.pathname === '/api/bell') return send(200, await bell());
@@ -884,8 +981,13 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/api/zone-icon') return await zoneIcon(url.searchParams.get('name'), res);
     if (url.pathname === '/api/quick') return send(200, await quick(url.searchParams.get('kind'), String(url.searchParams.get('ids') || '').split(',').filter(Boolean)));
     if (url.pathname === '/api/state') return send(200, await state(url.searchParams.get('zone')));
+    const logo = path.join(__dirname, '.logo-homey.png'); // logo choisi dans l'appli Homey
+    if (url.pathname === '/logo.png' && fs.existsSync(logo)) {
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' });
+      return res.end(fs.readFileSync(logo));
+    }
     const file = { '/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css',
-      '/logo.png': 'logo.png', '/marque.svg': 'marque.svg', '/demarrage.png': 'demarrage.png', '/hello-o.png': 'hello-o.png', '/installation.js': 'installation.js', '/maison.png': 'maison.png', '/porte-test.svg': 'porte-test.svg', '/icons/light.svg': 'icons/light.svg', '/icons/climate.svg': 'icons/climate.svg' }[url.pathname];
+      '/logo.png': 'logo.png', '/marque.svg': 'marque.svg', '/demarrage.png': 'demarrage.png', '/hello-o.png': 'hello-o.png', '/installation.js': 'installation.js', '/homey.js': 'homey.js', '/maj.js': 'maj.js', '/maison.png': 'maison.png', '/porte-test.svg': 'porte-test.svg', '/icons/light.svg': 'icons/light.svg', '/icons/climate.svg': 'icons/climate.svg' }[url.pathname];
     if (!file) return send(404, {});
     // vos images (perso/logo.png, perso/maison.png, perso/demarrage.png) passent avant celles fournies
     const mine = ['logo.png', 'maison.png', 'demarrage.png'].includes(file) && path.join(__dirname, 'perso', file);

@@ -1823,11 +1823,11 @@ function timerDone() {
   render();
 }
 // Touches d'essai, dans le vrai panneau comme en démo (rien n'est envoyé à la maison) :
-// P porte ouverte, C courrier, M fin du minuteur, N minuteur en veille, W code du Wi-Fi ; la même touche referme
+// C courrier, M fin du minuteur, N minuteur en veille, W code du Wi-Fi ; la même touche referme
 let testMail = false;
 window.addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
-  if (!'pcmnw'.includes(key) || key.length !== 1 || e.metaKey || e.ctrlKey || e.repeat || setup || !data || e.target.closest('input, select')) return;
+  if (!'cmnw'.includes(key) || key.length !== 1 || e.metaKey || e.ctrlKey || e.repeat || setup || !data || e.target.closest('input, select')) return;
   if (key === 'm') { if (chimeTimer) { closeTimerDone(); render(); } else timerDone(); return; }
   if (key === 'n') { // lance un minuteur de 5 min et montre tout de suite sa veille
     if (timerEnd && !testTimer) tab = 'timer'; // un vrai minuteur tourne : on le montre sans y toucher
@@ -1835,8 +1835,8 @@ window.addEventListener('keydown', (e) => {
      $('panel').classList.remove('idle', 'from-home'); awake(); render(); return;
   }
   if (key === 'w') { $('panel').classList.remove('idle', 'from-home'); awake(); wifi = null; tab = tab === 'wifi' ? 'home' : 'wifi'; render(); return; }
-  const on = key === 'p' ? (testDoor = !testDoor) : (testMail = !testMail);
-  if (on) { tab = 'home'; homeIndex = 0; $('panel').classList.add('idle'); } else if (!testDoor && !testMail) { $('panel').classList.remove('idle', 'from-home'); awake(); }
+  testMail = !testMail;
+  if (testMail) { tab = 'home'; homeIndex = 0; $('panel').classList.add('idle'); } else { $('panel').classList.remove('idle', 'from-home'); awake(); }
   render();
 });
 // pour essayer sans attendre : ajouter ?test=minuteur à l'adresse
@@ -1965,14 +1965,14 @@ function armedScreen() {
       el('b', { class: 'time' }), icon, el('strong', {}, title), el('span', {}, fakeArmed ? 'Simulation · toucher pour désactiver' : 'Toucher pour désactiver'), el('small', {}));
     panel.append(box);
   }
-  const mail = testMail || (!data.demo && data.house?.mail?.full), n = data.house?.faults?.length || 0;
+  const mail = testMail || flowMail || (!data.demo && homeyAuto.mail !== false && data.house?.mail?.full), n = data.house?.faults?.length || 0;
   const notes = [mail && 'Courrier arrivé', n && `${n} appareil${n > 1 ? 's' : ''} à vérifier`].filter(Boolean).join(' · ');
   if (box.querySelector('small').textContent !== notes) box.querySelector('small').textContent = notes;
   box.querySelector('.time').textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 }
 setInterval(armedScreen, 250);
 function mailScreen() {
-  const mail = testMail ? { id: 'test', full: true } : data.demo ? null : (data.house || {}).mail;
+  const mail = testMail || flowMail ? { id: 'test', full: true } : data.demo || homeyAuto.mail === false ? null : (data.house || {}).mail;
   let box = document.getElementById('mail');
   $('panel').classList.toggle('has-mail', !!(mail && mail.full));
   if (!mail || !mail.full) { if (box) box.remove(); return; }
@@ -1983,26 +1983,9 @@ function mailScreen() {
   box = el('div', { id: 'mail', role: 'img', 'aria-label': 'Il y a du courrier' }, el('s', {}), el('s', {}), icon);
   $('panel').append(box);
 }
-// En veille : la porte d'entrée restée ouverte 2 minutes (même délai que le flow Homey) fait clignoter un halo rouge
-const DOOR_DELAY = 2 * 60000;
-let testDoor = new URLSearchParams(location.search).get('test') === 'porte'; // pour essayer sans ouvrir la porte
-function doorOpenScreen() {
-  const door = (data.house || {}).door;
-  const open = testDoor || (!!door && Date.now() - door.since >= DOOR_DELAY);
-  let box = document.getElementById('door-open');
-  $('panel').classList.toggle('has-door', open);
-  if (!open) { if (box) box.remove(); return; }
-  if (box) return; // déjà là : on ne relance pas le clignotement
-  // notre dessin de porte, préféré à celui de Homey
-  const icon = el('i', {});
-  icon.innerHTML = '<svg viewBox="0 0 48 48"><path d="M10 43h28M14 43V7l18 4v32M14 7h20v36M27 25v3"/></svg>';
-  box = el('div', { id: 'door-open', role: 'img', 'aria-label': "La porte d'entrée est restée ouverte" }, el('s', {}), icon, el('b', {}, 'Porte ouverte'));
-  $('panel').append(box);
-}
 function render() {
   if (!data) return;
   mailScreen();
-  doorOpenScreen();
   if (tab !== bootTab) { bootTab = tab; if (!$('panel').classList.contains('idle')) boot(); }
   // si la fenêtre est redessinée pendant l'animation, elle reprend là où elle en était
   $('panel').style.setProperty('--t', `${bootStart - Date.now()}ms`);
@@ -2102,11 +2085,11 @@ $('panel').addEventListener('pointermove', (e) => { if (e.buttons) awake(); });
 $('panel').addEventListener('keydown', () => { awake(); $('panel').classList.remove('idle'); });
 // code abandonné alors que l'alarme est activée : la veille revient vite
 // minuteur arrêté : sa page ne reste pas, la veille revient au bout de 10 s
-const idleDelay = () => (tab === 'home' ? 5000 : tab === 'timer' && !timerEnd ? 10000 : tab === 'security' && pinMode && (fakeArmed || realArmed()) ? 10000 : 30000);
+const idleDelay = () => (homeyAuto.delay ? homeyAuto.delay * 1000 : tab === 'home' ? 5000 : tab === 'timer' && !timerEnd ? 10000 : tab === 'security' && pinMode && (fakeArmed || realArmed()) ? 10000 : 30000);
 setInterval(() => {
   if (!data || busy || setup || chimeTimer || $('panel').classList.contains('idle') || alarmBox || Date.now() - last < idleDelay()) return;
-  // minuteur en marche : sa page sert d'écran de veille (sauf porte ouverte ou alarme, qui passent avant)
-  if (timerEnd && !$('panel').classList.contains('has-door') && !fakeArmed && !realArmed()) {
+  // minuteur en marche : sa page sert d'écran de veille (sauf alarme, qui passe avant)
+  if (timerEnd && !fakeArmed && !realArmed()) {
     if (tab !== 'timer') { $('zone').blur(); pinMode = null; pin = pinMessage = ''; tab = 'timer'; sound('sleep'); render(); }
     return;
   }
@@ -2201,10 +2184,14 @@ async function startLive(current, camId) {
     if (!current.closed) why.textContent = `Direct indisponible : ${e.message}`;
   }
 }
+// ce que l'appli Homey demande : affichages automatiques coupés ou non, porte et courrier montrés par un flow
+let homeyAuto = {}, flowMail = false;
+// relié à l'appli Homey : presque plus aucun réglage sur l'écran, tout se fait depuis le téléphone
+let homeyRelie = false, essaiSimple = false;
 async function listenBell() {
   try {
     const bell = await (await fetch('/api/bell')).json();
-    if (bell.at && bell.at !== lastRing) { lastRing = bell.at; showDoor('On sonne à la porte'); }
+    if (bell.at && bell.at !== lastRing) { lastRing = bell.at; if (homeyAuto.doorbell !== false) showDoor('On sonne à la porte'); }
   } catch { /* la Homey répondra au prochain passage */ }
   setTimeout(listenBell, 1500);
 }
@@ -2319,9 +2306,9 @@ async function listenAlerts() {
     if (data && !setup && Array.isArray(list)) {
       const keys = list.map((x) => `${x.kind}:${x.id}`);
       for (const k of hidden) if (!keys.includes(k)) hidden.delete(k);
-      const first = list.find((x) => !hidden.has(`${x.kind}:${x.id}`));
+      const first = list.find((x) => homeyAuto[x.kind] !== false && !hidden.has(`${x.kind}:${x.id}`));
       if (first) { if (alarmReal !== `${first.kind}:${first.id}`) showAlarm(first.kind, first); }
-      else if (alarmReal) stopAlarm();
+      else if (alarmReal && !alarmReal.endsWith(':flow')) stopAlarm(); // une alerte de flow reste jusqu'à ce qu'on la ferme
     }
   } catch { lost.alerts += 1; showLost(); }
   setTimeout(listenAlerts, 2000);
@@ -2360,7 +2347,7 @@ const SETTINGS = [
 let lightShown = '', lightPreview = 0, lightTimer = null;
 const standby = () => {
   const panel = $('panel');
-  if (alarmBox || alarm || chimeTimer || panel.classList.contains('has-door')) return false; // une alerte se voit en pleine lumière
+  if (alarmBox || alarm || chimeTimer) return false; // une alerte se voit en pleine lumière
   return panel.classList.contains('idle') || (tab === 'timer' && !!timerEnd && Date.now() - last >= idleDelay());
 };
 function sendScreen(extra) {
@@ -2410,6 +2397,20 @@ async function restartPanel(button) {
   };
   setTimeout(back, 2000);
 }
+// Les appareils se cochent dans l'appli Homey. Touche 7 (è) : montre ce que le panneau a retenu
+window.addEventListener('keydown', async (e) => {
+  if (e.code !== 'Digit7' || e.metaKey || e.ctrlKey || e.repeat || setup || e.target.closest('input, select')) return;
+  const ancien = document.getElementById('essai-appareils');
+  if (ancien) return ancien.remove();
+  let lignes;
+  try {
+    const liste = await (await fetch('/api/appareils', { cache: 'no-store' })).json();
+    lignes = liste.map((o) => `${o.label} : ${o.devices.filter((d) => o.choisis.includes(d.id)).map((d) => d.name).join(', ') || 'automatique'}`);
+  } catch { lignes = ['Liste des appareils indisponible']; }
+  const box = el('div', { id: 'essai-appareils' }, el('h2', {}, 'Mes appareils'), ...lignes.map((l) => el('p', {}, l)));
+  $('panel').append(box);
+  setTimeout(() => box.remove(), 12000);
+});
 function settingsPage() {
   if (!settingsView) {
     const rows = [];
@@ -2422,10 +2423,16 @@ function settingsPage() {
     // essai au doigt de la sonnette, sur cet écran seulement (rien ne sonne dans la maison)
     const bell = el('button', { class: 'restart wifi', onclick: () => setTimeout(() => showDoor('On sonne à la porte', true), 300) }, 'Tester la sonnette');
     restart.onclick = () => restartPanel(restart);
-    const list = el('div', { class: 'reglages', onscroll: () => { settingsScroll = list.scrollTop; } }, ...sections, bell, ...(wifi ? [wifi] : []), restart);
-    settingsView = { rows, list, node: el('div', { class: 'field settings' }, list) };
+    const lien = el('button', { class: 'restart wifi', onclick: () => window.relierHomey() }, 'Relier à Homey');
+    const cle = window.cleAPI && el('button', { class: 'restart wifi', onclick: () => window.cleAPI() }, 'Ajouter une clé API');
+    const maj = window.majSection ? window.majSection() : [];
+    const list = el('div', { class: 'reglages', onscroll: () => { settingsScroll = list.scrollTop; } }, ...sections, lien, ...(cle ? [cle] : []), bell, ...(wifi ? [wifi] : []), ...maj, restart);
+    settingsView = { rows, list, lien, wifi, restart, maj, note: el('p', { class: 'maj-info' }, 'Les autres réglages sont dans l’appli Homey.'), node: el('div', { class: 'field settings' }, list) };
   }
   if (!settingsView.node.contains(document.activeElement)) settingsView.rows.forEach((r) => r.show());
+  const { list, lien, wifi, restart, note } = settingsView, simple = homeyRelie || essaiSimple;
+  for (const n of list.children) n.hidden = simple && ![lien, wifi, restart, note].includes(n) && !(window.majEssai && window.majEssai() && settingsView.maj.includes(n));
+  if (simple) { if (note.parentNode !== list) list.prepend(note); note.hidden = false; } else note.remove();
   const top = settingsScroll; // la page remise à l'écran repartirait du haut
   queueMicrotask(() => { settingsView.list.scrollTop = top; });
   return [settingsView.node];
@@ -2433,6 +2440,10 @@ function settingsPage() {
 sendScreen().then(() => applyScreen(true));
 new MutationObserver(() => applyScreen()).observe($('panel'), { attributes: true, attributeFilter: ['class'] });
 setInterval(applyScreen, 500);
+window.addEventListener('keydown', (e) => { // 9 (ç) : essai de l'écran « relié à l'appli », sans rien changer
+  if (e.code !== 'Digit9' || e.metaKey || e.ctrlKey || e.repeat || setup || !data || e.target.closest('input, select')) return;
+  essaiSimple = !essaiSimple; tab = 'settings'; settingsScroll = 0; $('panel').classList.remove('idle', 'from-home'); awake(); render();
+});
 window.addEventListener('keydown', (e) => { // S : les réglages, directement en bas sur « Redémarrer »
   if (e.key.toLowerCase() !== 's' || e.metaKey || e.ctrlKey || e.repeat || setup || !data || e.target.closest('input, select')) return;
   tab = 'settings'; settingsScroll = 99999; $('panel').classList.remove('idle', 'from-home'); awake(); render();

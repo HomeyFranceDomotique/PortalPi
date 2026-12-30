@@ -1,0 +1,30 @@
+{
+  "1.0.0": {
+    "en": "First test version: pairing, settings and Flow cards.",
+    "fr": "Première version test : association, réglages et cartes de flow."
+  },
+  "1.0.1": {
+    "en": "New icon and images.",
+    "fr": "Nouvelle icône et nouvelles images."
+  },
+  "1.0.2": {
+    "en": "Choose the panel logo from Homey (device repair).",
+    "fr": "Choix du logo du panneau depuis Homey (Réparer l’appareil)."
+  },
+  "1.0.3": {
+    "en": "Choose your devices for each feature. Ring someone through a Flow. Picture of the panel screen. Door left open removed.",
+    "fr": "Choix de vos appareils pour chaque fonction. Faire sonner quelqu’un par un flow. Image de l’écran du panneau. Porte restée ouverte retirée."
+  },
+  "1.0.4": {
+    "en": "New settings page: every setting of each panel in one place.",
+    "fr": "Nouvelle page de réglages : tous les réglages de chaque panneau au même endroit."
+  },
+  "1.0.5": {
+    "en": "Settings page display fixed in the Homey app.",
+    "fr": "Affichage de la page de réglages corrigé dans l’appli Homey."
+  },
+  "1.0.6": {
+    "en": "Timer state and ringing on the device page. Screen picture and volume setting removed.",
+    "fr": "État du minuteur et sonnerie sur la fiche. Image de l’écran et réglage du son retirés."
+  }
+}

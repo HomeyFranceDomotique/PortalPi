@@ -15,3 +15,7 @@ pi-*.txt
 *.pem
 *.key
 config.json.*
+.pont-homey*.json
+.maj.json
+.sauvegarde-maj/
+.logo-homey.png

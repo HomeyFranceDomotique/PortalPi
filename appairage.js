@@ -25,6 +25,7 @@ button{width:100%;font:inherit;font-weight:700;color:#fff;border:0;border-radius
 .reseau{display:block;margin:0 0 8px}.reseau input{position:absolute;opacity:0;width:1px;height:1px}
 .reseau span{display:block;padding:15px 16px;border-radius:16px;background:#1c1c1e;border:2px solid #2c2c2e;font-size:17px;color:#fff}
 .reseau input:checked+span{border-color:#6fd35a}.reseau small{color:#8e8e93}
+.second{background:#1c1c1e;margin:0 0 18px}
 .erreur{color:#ff7a4a;font-weight:600;margin-bottom:16px}
 </style><body><main><header><img src="${logo()}" alt="">Portal Pi</header>${contenu}</main>`;
 const message = (titre, texte) => page(`<h1>${titre}</h1><p class="sous">${texte}</p>`);
@@ -33,9 +34,15 @@ const form = (adresse, erreur = '') => page(`<h1>Connecter<br>votre maison</h1><
 <label for="t">Clé API</label><input id="t" name="token" type="password" placeholder="Collez la clé ici" required autocomplete="off">
 <button>Connecter</button></form><p class="note">La clé se crée sur my.homey.app, dans Paramètres puis Clés API.</p>`);
 const wifiForm = ({ reseaux, actuel, erreur }) => page(`<h1>Connexion<br>au Wi-Fi</h1><p class="sous">Choisissez votre réseau. Vous pouvez changer d’avis tant que vous n’avez pas validé.</p>${erreur ? `<p class="erreur">${esc(erreur)}</p>` : ''}
-<form method="post">${reseaux.map((r) => `<label class="reseau"><input type="radio" name="ssid" value="${esc(r)}" required${r === actuel ? ' checked' : ''}><span>${esc(r)}${r === actuel ? ' <small>actuel</small>' : ''}</span></label>`).join('') || '<p class="erreur">Aucun réseau trouvé. Touchez Annuler sur le panneau puis recommencez.</p>'}
+<form method="post"><input type="hidden" name="rechercher" value="1"><button class="second">Rechercher les réseaux</button></form>
+<form method="post">${reseaux.map((r) => `<label class="reseau"><input type="radio" name="ssid" value="${esc(r)}"${r === actuel ? ' checked' : ''}><span>${esc(r)}${r === actuel ? ' <small>actuel</small>' : ''}</span></label>`).join('') || '<p class="erreur">Aucun réseau trouvé. Touchez « Rechercher les réseaux ».</p>'}
+<label for="n" style="margin-top:18px">Autre réseau (nom à taper)</label><input id="n" name="autre" placeholder="Seulement s’il n’est pas dans la liste" autocapitalize="off" autocorrect="off" maxlength="32">
 <label for="p" style="margin-top:18px">Mot de passe</label><input id="p" name="password" type="password" placeholder="Vide : réseau ouvert ou déjà connu" autocomplete="off">
 <button>Connecter le panneau</button></form>`);
+
+// recherche en cours : le téléphone perd le réseau du panneau quelques secondes, la page revient toute seule
+const recherche = () => page(`<h1>Recherche…</h1><p class="sous">Le panneau coupe son réseau une vingtaine de secondes. Si la page ne revient pas, reconnectez le téléphone au Wi-Fi « Portal Pi ».</p>
+<script>const essayer=async()=>{try{await fetch(location.href,{cache:'no-store',signal:AbortSignal.timeout(3000)});return location.replace(location.href)}catch(e){}setTimeout(essayer,2000)};setTimeout(essayer,15000)</script>`);
 
 // Page de fin, sur le téléphone
 const fini = (jeton, titre, texte) => message(titre, texte);
@@ -58,13 +65,19 @@ module.exports = ({ port, addresses, save }) => {
     let raw = '';
     for await (const chunk of req) { raw += chunk; if (raw.length > 4000) return html(413, message('Oups', 'Texte trop long.')); }
     const body = new URLSearchParams(raw);
+    if (wifi && body.has('rechercher')) {
+      html(200, recherche());
+      const { rechercher } = wifi;
+      return void setTimeout(() => Promise.resolve(rechercher()).catch((e) => console.log(e.message)), 1500);
+    }
     if (wifi) {
       // on répond avant de couper le réseau du panneau
-      const ssid = String(body.get('ssid') || ''), password = String(body.get('password') || '');
-      if (!wifi.reseaux.includes(ssid)) return html(400, wifiForm({ ...wifi, erreur: 'Choisissez un réseau.' }));
+      const autre = String(body.get('autre') || '').trim().slice(0, 32);
+      const ssid = autre || String(body.get('ssid') || ''), password = String(body.get('password') || '');
+      if (!ssid || (!autre && !wifi.reseaux.includes(ssid))) return html(400, wifiForm({ ...wifi, erreur: 'Choisissez un réseau.' }));
       html(200, message('Connexion…', 'Regardez le panneau. Si la connexion échoue, il reprend l’ancien réseau puis affiche un nouveau QR code.'));
       const { join } = wifi;
-      return void setTimeout(() => join(ssid, password), 1500);
+      return void setTimeout(() => join(ssid, password, !!autre), 1500);
     }
     const address = String(body.get('address') || '').trim(), token = String(body.get('token') || '').trim();
     if (essai) return html(200, fini(jeton, 'Essai réussi', 'Rien n’a été enregistré.'));

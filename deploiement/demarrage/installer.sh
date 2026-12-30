@@ -11,7 +11,7 @@ CONFIG=/boot/firmware/config.txt
 garder() { [ -f "$1.avant-portal" ] || sudo cp "$1" "$1.avant-portal"; }
 
 echo "1/4  Écran de démarrage"
-sudo apt-get install -y plymouth plymouth-themes curl swaybg chromium
+sudo apt-get install -y plymouth plymouth-themes curl swaybg chromium grim
 sudo mkdir -p /usr/share/plymouth/themes/portal-pi
 HELLO="$ICI/hello.png"
 [ -f "$ICI/../../perso/demarrage.png" ] && HELLO="$ICI/../../perso/demarrage.png"
